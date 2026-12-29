@@ -1,4 +1,4 @@
-# صوتي · SAWTI 0.1
+# صوتي · SAWTI 0.2
 
 Prototype de communication en tunisien écrit en caractères arabes. Android 8 ou plus récent. Aucun compte, aucune permission réseau, caméra ou micro demandée par l’application.
 
@@ -18,7 +18,16 @@ Java et vues Android natives. Ouvrir le projet dans Android Studio avec SDK 34, 
 
 Tests du lexique depuis la racine avec un JDK moderne
 
-    javac -encoding UTF-8 -d build/test app/src/main/java/tn/sawti/Words.java tests/WordsTest.java
+    javac -encoding UTF-8 -d build/test app/src/main/java/tn/sawti/Words.java app/src/main/java/tn/sawti/Library.java tests/*.java
     java -ea -cp build/test tn.sawti.WordsTest
+    java -ea -cp build/test tn.sawti.LibraryTest
 
 Avant diffusion, tester notamment la taille du texte, le clavier ouvert, les erreurs audio et les appuis accidentels sur appareil réel. Utiliser une clé de production distincte.
+
+## Bibliothèque locale 0.2
+
+En mode complet, saisir le texte puis toucher جُملي en bas de l’accueil (صوتي) et choisir un sujet. Pour modifier, déplacer ou supprimer une phrase personnelle, la sélectionner et rouvrir جُملي. Les phrases fournies sont fixes. Un changement de texte conserve le favori et détache le son. Un changement de sujet seul conserve le son.
+
+Library gère les suggestions et les modifications. AndroidStore conserve les clés SharedPreferences de la 0.1 et ajoute custom: suivi du texte pour les phrases personnelles. Les brouillons ne sont pas ajoutés au lexique sans action explicite. Aucun historique d’utilisation. La suppression du dernier lien vers un son libère le droit de lecture persistant sans effacer le fichier original.
+
+Les tests JVM simulent le stockage. Sur Android, vérifier la mise à jour depuis 0.1, la persistance après fermeture et la révocation des droits avec deux phrases partageant un fichier.

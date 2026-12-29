@@ -23,8 +23,7 @@ public class Main extends Activity {
     Button fav;
     TextToSpeech engine;
     MediaPlayer player;
-    SharedPreferences prefs;
-    Set<String> saved;
+    Library library;
     boolean ready, simple;
     int page=-1;
     String pending, previous;
@@ -83,10 +82,10 @@ public class Main extends Activity {
         list.removeAllViews();
         scroll.scrollTo(0,0);
         if(id==-2){
-            for(String s:Words.suggest(message(),saved)) phrase(s);
+            for(String s:library.suggest(message())) phrase(s);
         } else if(id>=0){
             button(list,"↪  رجوع",LIGHT,()->show(-1));
-            for(String s:Words.groups[id]) phrase(s);
+            for(String s:library.category(id)) phrase(s);
         } else if(simple){
             for(String s:new String[]{"يوجعني","بدّللي قعدتي","نحب نرتاح","نحب نحكي معاك"})
                 phrase(s);
@@ -99,27 +98,26 @@ public class Main extends Activity {
                     button(row,Words.titles[k],WHITE,()->show(k));
                 }
             }
-            for(String s:saved) phrase(s);
+            for(String s:library.favorites()) phrase(s);
+            button(list,"جُملي  ·  زيد ولا بدّل",LIGHT,this::managePhrase);
             button(list,"🎙  تسجيل للجملة المكتوبة",LIGHT,this::manageAudio);
         }
     }
     void updateStar(){
-        fav.setText(saved.contains(message())?"★":"☆");
-        fav.setContentDescription(saved.contains(message())?"نحّي من المفضّلة":"زيد للمفضّلة");
+        fav.setText(library.favorites().contains(message())?"★":"☆");
+        fav.setContentDescription(library.favorites().contains(message())?"نحّي من المفضّلة":"زيد للمفضّلة");
     }
     void toggle(){
         String s=message();
         if(s.isEmpty())return;
-        if(!saved.remove(s))saved.add(s);
-        prefs.edit().putStringSet("favorites",new HashSet<>(saved)).apply();
+        library.toggle(s);
         updateStar();
         show(-1);
     }
     public void onCreate(Bundle state){
         super.onCreate(state);
-        prefs=getSharedPreferences("local",0);
-        saved=new TreeSet<>(prefs.getStringSet("favorites",new HashSet<>(Arrays.asList("نحب نشرب شوية ماء","ما فهمتنيش","نحب نحكي معاك"))));
-        simple=prefs.getBoolean("simple",false);
+        library=new Library(new AndroidStore(this));
+        simple=library.simple();
         pending=state==null?null:state.getString("pending");
         root=box(false);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -170,7 +168,7 @@ public class Main extends Activity {
         button(modes,"اقتراحات",WHITE,()->show(-2));
         button(modes,simple?"الكلّ":"تبسيط",WHITE,()->{
             simple=!simple;
-            prefs.edit().putBoolean("simple",simple).apply();
+            library.setSimple(simple);
             ((Button)modes.getChildAt(2)).setText(simple?"الكلّ":"تبسيط");
             closeKeyboard();show(-1);
         });
@@ -211,7 +209,7 @@ public class Main extends Activity {
         stop();
         String s=message();
         if(s.isEmpty())return;
-        String uri=prefs.getString("clip:"+s,null);
+        String uri=library.clip(s);
         if(uri!=null){
             try{
                 player=new MediaPlayer();
@@ -227,11 +225,41 @@ public class Main extends Activity {
             status.setText("الصوت موش متوفّر، ورّي الجملة");
         else status.setText("صوت عربي محلّي");
     }
+    void managePhrase(){
+        String s=message();
+        if(!library.personal(s)){chooseCategory(null,s);return;}
+        new AlertDialog.Builder(this).setTitle(s).setItems(
+            new String[]{"بدّل الجملة","بدّل الموضوع","امسح الجملة"},(dialog,i)->{
+                if(i==1){chooseCategory(s,s);return;}
+                if(i==2){
+                    new AlertDialog.Builder(this).setMessage("نمسح الجملة من جُملي والمفضّلة وننحّي الربط بالتسجيل؟")
+                        .setNegativeButton("لا",null).setPositiveButton("إي",(d,w)->{
+                            stop();library.delete(s);select("");
+                        }).show();
+                    return;
+                }
+                EditText edit=new EditText(this);
+                edit.setTextDirection(View.TEXT_DIRECTION_RTL);
+                edit.setText(s);
+                new AlertDialog.Builder(this).setView(edit)
+                    .setMessage("كي تبدّل الجملة، يتنحّى الربط بالتسجيل القديم")
+                    .setNegativeButton("رجوع",null)
+                    .setPositiveButton("اختار الموضوع",(d,w)->chooseCategory(s,edit.getText().toString())).show();
+            }).show();
+    }
+    void chooseCategory(String original,String value){
+        if(Words.key(value).isEmpty()){status.setText("اكتب جملة قبل");return;}
+        new AlertDialog.Builder(this).setTitle(value).setItems(Words.titles,(d,i)->{
+            if(library.put(original,value,i)){
+                stop();select(value.trim());show(i);status.setText("تسجّلت الجملة");
+            }else status.setText("الجملة موجودة قبل");
+        }).show();
+    }
     void manageAudio(){
-        if(message().isEmpty()){status.setText("اختار جملة قبل");return;}
+        if(Words.key(message()).isEmpty()){status.setText("اختار جملة قبل");return;}
         String s=message();
         new AlertDialog.Builder(this).setTitle(s).setItems(new String[]{"اختار تسجيل من التليفون","نحّي الربط بالتسجيل"},(d,i)->{
-            if(i==1){prefs.edit().remove("clip:"+s).apply();status.setText("تنحّى الربط");return;}
+            if(i==1){library.link(s,null);status.setText("تنحّى الربط");return;}
             pending=s;
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),8);
         }).show();
@@ -242,7 +270,7 @@ public class Main extends Activity {
         Uri uri=data.getData();
         try{
             getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            prefs.edit().putString("clip:"+pending,uri.toString()).apply();
+            library.link(pending,uri.toString());
             status.setText("التسجيل مربوط بالجملة");
         }catch(SecurityException e){status.setText("ما نجّمتش نربط التسجيل");}
     }
