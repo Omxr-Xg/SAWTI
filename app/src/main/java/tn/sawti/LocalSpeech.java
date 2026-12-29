@@ -21,13 +21,20 @@ final class LocalSpeech {
   private final TextToSpeech tts;
   private MediaPlayer player;
   private ToneGenerator signal;
+  final Hommage homage;
   private String text, clip;
   private boolean ready, closed, initialized;
   private Runnable deadline;
+  private MacLink remote;
+  private String pair;
+  private java.util.List<String> parts;
+  private int position;
+  private boolean macFailed;
 
   LocalSpeech(Context context, Consumer<String> status) {
     this.context = context.getApplicationContext();
     this.status = status;
+    homage = new Hommage(context);
     tts = new TextToSpeech(this.context, result -> ui.post(() -> init(result)));
   }
 
@@ -55,7 +62,7 @@ final class LocalSpeech {
                     if (closed || !Long.toString(state.token()).equals(id)) return;
                     if (event == 0) {
                       cancelDeadline();
-                      status.accept("نحكي…");
+                      status.accept(macFailed ? "نحكي بصوت التليفون" : "نحكي…");
                     } else if (event == 1) finish();
                     else fail(state.token());
                   });
@@ -81,14 +88,24 @@ final class LocalSpeech {
       return;
     }
     if (state.token() == 0)
-      status.accept(ready ? "صوت عربي محلّي" : "ما فماش صوت عربي محلّي، زيد تسجيل");
+      status.accept(
+          !homage.clips.isEmpty()
+              ? "صوت أمّي · " + homage.clips.size() + " جملة"
+              : ready ? "صوت عربي محلّي" : "ما فماش صوت عربي محلّي، زيد تسجيل");
   }
 
   void speak(String message, String uri, boolean help) {
     stop();
     text = message;
-    clip = uri;
-    state.begin(uri != null, help);
+    clip = uri != null ? uri : homage.lookup(message);
+    macFailed = false;
+    position = 0;
+    pair = clip == null && !help ? MacSettings.get(context) : null;
+    if (pair != null) {
+      parts = MacLink.split(message);
+      if (!parts.isEmpty()) clip = "remote";
+    }
+    state.begin(clip != null, help);
     attempt();
   }
 
@@ -96,6 +113,44 @@ final class LocalSpeech {
     long token = state.token();
     switch (state.step()) {
       case RECORDING:
+        if ("remote".equals(clip)) {
+          status.accept("الماك يحضّر في الصوت…");
+          deadline = () -> fail(token);
+          ui.postDelayed(deadline, 45000);
+          String settings = pair, phrase = parts.get(position);
+          files.execute(
+              () -> {
+                try {
+                  MacLink link = new MacLink(settings);
+                  ui.post(
+                      () -> {
+                        if (token != state.token()) {
+                          link.close();
+                          return;
+                        }
+                        remote = link;
+                        files.execute(
+                            () -> {
+                              try {
+                                byte[] audio = link.request(phrase);
+                                ui.post(
+                                    () -> {
+                                      if (token != state.token()) return;
+                                      cancelDeadline();
+                                      timeout(token);
+                                      prepare(token, null, audio);
+                                    });
+                              } catch (Exception ex) {
+                                ui.post(() -> fail(token));
+                              }
+                            });
+                      });
+                } catch (Exception ex) {
+                  ui.post(() -> fail(token));
+                }
+              });
+          break;
+        }
         status.accept("نحضّر في التسجيل…");
         timeout(token);
         Uri source = Uri.parse(clip);
@@ -111,7 +166,10 @@ final class LocalSpeech {
           fail(token);
           return;
         }
-        status.accept(clip == null ? "نحضّر في الصوت…" : "التسجيل ما خدمش، نجرّب الصوت المحلّي");
+        status.accept(
+            macFailed
+                ? "الماك ما جاوبش، نجرّب صوت التليفون"
+                : clip == null ? "نحضّر في الصوت…" : "التسجيل ما خدمش، نجرّب الصوت المحلّي");
         timeout(token);
         if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, Long.toString(token))
             == TextToSpeech.ERROR) fail(token);
@@ -147,15 +205,20 @@ final class LocalSpeech {
 
   private void open(long token, Uri uri) {
     try {
-      AssetFileDescriptor fd = context.getContentResolver().openAssetFileDescriptor(uri, "r");
+      AssetFileDescriptor fd =
+          "sawti".equals(uri.getScheme())
+              ? context
+                  .getAssets()
+                  .openFd("prive/" + Integer.parseInt(uri.getSchemeSpecificPart()) + ".wav")
+              : context.getContentResolver().openAssetFileDescriptor(uri, "r");
       if (fd == null) ui.post(() -> fail(token));
-      else ui.post(() -> prepare(token, fd));
+      else ui.post(() -> prepare(token, fd, null));
     } catch (IOException | RuntimeException ex) {
       ui.post(() -> fail(token));
     }
   }
 
-  private void prepare(long token, AssetFileDescriptor fd) {
+  private void prepare(long token, AssetFileDescriptor fd, byte[] audio) {
     try (AssetFileDescriptor source = fd) {
       if (token != state.token()) return;
       player = new MediaPlayer();
@@ -170,7 +233,10 @@ final class LocalSpeech {
             try {
               p.start();
               cancelDeadline();
-              status.accept("تسجيل شخصي");
+              status.accept(
+                  homage.pending(clip)
+                      ? "صوت مولّد · يلزم مراجعة"
+                      : audio == null ? "تسجيل شخصي" : "نحكي بصوتي من الماك");
             } catch (IllegalStateException e) {
               fail(token);
             }
@@ -182,9 +248,16 @@ final class LocalSpeech {
           });
       player.setOnCompletionListener(
           p -> {
-            if (token == state.token()) finish();
+            if (token != state.token()) return;
+            if (audio != null && position + 1 < parts.size()) {
+              release();
+              position++;
+              state.begin(true, false);
+              attempt();
+            } else finish();
           });
-      player.setDataSource(source);
+      if (audio != null) player.setDataSource(new VoiceReview.Preview(audio));
+      else player.setDataSource(source);
       player.prepareAsync();
     } catch (IOException | RuntimeException ex) {
       fail(token);
@@ -203,12 +276,21 @@ final class LocalSpeech {
 
   private void fail(long token) {
     if (token != state.token()) return;
+    if ("remote".equals(clip) && state.step() == Playback.Step.RECORDING) {
+      macFailed = true;
+      if (position > 0) text = String.join(" ", parts.subList(position, parts.size()));
+    }
     state.failed(token);
     release();
     attempt();
   }
 
   private void release() {
+    if (remote != null) {
+      MacLink old = remote;
+      remote = null;
+      files.execute(old::close);
+    }
     cancelDeadline();
     if (initialized) tts.stop();
     if (player != null) {
@@ -243,7 +325,7 @@ final class LocalSpeech {
   void close() {
     closed = true;
     stop();
-    files.shutdownNow();
+    files.shutdown();
     tts.shutdown();
   }
 }

@@ -224,8 +224,11 @@ public class Main extends Activity {
               show(-1);
             });
     fixed(mode, 102);
-    Button scanButton = button(top, "تلقائي", LIGHT, this::openScan);
-    scanButton.setContentDescription("مسح آلي باللمس ولا بالصوت");
+    Button scanButton = button(top, "", LIGHT, this::openScan);
+    scanButton.setAllCaps(false);
+    scanButton.setText(R.string.scan_beta);
+    scanButton.setPadding(dp(3), dp(2), dp(3), dp(2));
+    scanButton.setContentDescription(getString(R.string.scan_description));
     fixed(scanButton, 74);
     leading(mode, R.drawable.sigma_grid, 22, 22, INK);
     outline(mode, PAPER, INK, 2);
@@ -321,6 +324,7 @@ public class Main extends Activity {
       if (!simple) {
         button(list, "جُملي  ·  زيد ولا بدّل", LIGHT, this::managePhrase);
         button(list, "الأصوات والاقتراحات", LIGHT, voices::menu);
+        button(list, "صوتي مع الماك · BETA", LIGHT, () -> MacSettings.menu(this));
       }
     }
   }

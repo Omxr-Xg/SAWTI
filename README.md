@@ -1,6 +1,14 @@
-# صوتي · SAWTI 0.7 · pilote
+# صوتي · SAWTI 0.9 · En hommage à ma mère
 
-Prototype de communication en tunisien écrit en caractères arabes. Android 8 ou plus récent. Aucun compte, aucune permission réseau ni caméra. La permission micro est facultative et demandée uniquement à l’activation du mode sonore. Voir le [guide du balayage](BALAYAGE.md).
+Une application Android pour communiquer en tunisien écrit en lettres arabes. J’ai créé SAWTI pour ma mère, qui vit avec la SLA. Sa voix a inspiré les enregistrements de cette édition.
+
+**[Télécharger l’APK Android](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/sawti-hommage/distribution/SAWTI-0.9.apk)** · [Configurer la parole libre sur Mac](tools/voice/LIVE.md) · [Balayage](BALAYAGE.md)
+
+Android 8 ou plus récent. Les 120 phrases du catalogue et les trois réponses rapides utilisent 123 enregistrements synthétiques embarqués. Aucun compte, transfert de pack ou serveur nécessaire pour ces phrases. Les enregistrements personnels ajoutés sur l’appareil restent prioritaires.
+
+Les autres textes sont prononcés par la synthèse Android ou par un Mac associé sur le même réseau. La voix personnalisée pour les textes inédits nécessite OmniVoice et une référence autorisée sur ce Mac. La permission réseau sert à la liaison facultative. Le micro sert au balayage sonore facultatif. Les enregistrements sources personnels, les données de conversation et les clés d’accès restent en dehors du dépôt.
+
+**Avant un usage quotidien**, vérifier les réponses rapides, les négations et les demandes de soins. À la création du pack, quatre phrases avaient été validées à l’écoute et 119 restaient à vérifier. Une synthèse peut omettre ou modifier un mot. Cette édition pilote ne remplace pas un dispositif d’appel d’urgence.
 
 ## Essai en mode avion
 
@@ -8,10 +16,10 @@ Prototype de communication en tunisien écrit en caractères arabes. Android 8 o
 2. Choisir une des sept catégories puis une phrase. Un appui sur une phrase, un favori ou une suggestion déclenche immédiatement sa lecture. Toucher وقّف pour interrompre ou احكي pour répéter ou lire une saisie libre. La navigation et la frappe restent silencieuses. Les 120 formulations restent à valider avec les utilisateurs.
 3. Taper نحب pour voir jusqu’à quatre propositions locales. Toucher ☆ pour mémoriser une phrase sur le téléphone et ★ pour la retirer. Vérifier après redémarrage.
 4. Essayer تبسيط pour réduire le nombre de choix puis الكلّ pour revenir. Les boutons إي, لا et عاونّي lancent directement la lecture. ارجع restaure le brouillon après une réponse rapide. L’aide ne contacte personne. Garder un moyen de communication de secours.
-5. En bas de l’accueil complet, ouvrir الأصوات والاقتراحات puis جرّب الصوت التونسي. Toucher اسمع التسجيل et écouter jusqu’au bout avant de choisir اعتمد التسجيل. Ignorer les phrases qui sonnent mal. Les douze extraits fictifs sont facultatifs. Pour les inclure dans une compilation, placer le pack fourni séparément dans app/src/main/assets/derja.zip avant de compiler. Le dépôt public fonctionne sans ce fichier et le test du pack est alors ignoré.
+5. Dans الأصوات والاقتراحات, ouvrir صوت أمّي · مراجعة التسجيلات. Le cercle indique un extrait à vérifier. L’écouter, confirmer avec صحيح ou désactiver avec عطّل التسجيل. Une croix indique une piste désactivée. Les choix sont conservés sur ce téléphone.
 6. Le même menu permet d’importer un pack ZIP ou un fichier local pour la phrase écrite. Les nouveaux enregistrements validés sont copiés dans le stockage privé. Le retrait du dernier lien supprime cette copie. Les anciens liens dépendent toujours du fichier d’origine. Conserver les originaux en lieu sûr.
 
-Sans enregistrement associé ni voix locale compatible, les phrases restent lisibles. Pour عاونّي بالله, un signal sonore local est tenté en dernier recours. Le volume multimédia, le Bluetooth et les réglages du téléphone influent sur son audibilité. Une voix arabe générique peut mal prononcer le tunisien. La synthèse personnalisée est expérimentale sur [Mac](tools/voice/README.md). Le suivi du regard reste à développer.
+Sans enregistrement associé ni voix locale compatible, les phrases restent lisibles. Pour عاونّي بالله, un signal sonore local est tenté en dernier recours. Le volume multimédia, le Bluetooth et les réglages du téléphone influent sur son audibilité. Une voix arabe générique peut mal prononcer le tunisien. La synthèse personnalisée est expérimentale sur [Mac](tools/voice/LIVE.md). Le suivi du regard reste à développer.
 
 ## Développement
 
@@ -21,7 +29,7 @@ Java et vues Android natives. Ouvrir le projet avec Android Studio, SDK 34 et JD
 
 Le wrapper télécharge Gradle 8.9 et vérifie son empreinte. Les premiers tests téléchargent aussi les dépendances Robolectric. L’APK pilote est produit dans app/build/outputs/apk/pilot. Sa signature utilise la clé de test locale. Une compilation faite sur une autre machine utilisera généralement une autre clé et ne pourra pas remplacer cette installation. Ne pas désinstaller une version contenant des données à conserver.
 
-Voir [l’audit et la recette sur téléphone](AUDIT-0.7.md) avant utilisation.
+L’[audit 0.7](AUDIT-0.7.md) est historique. La version 0.9 introduit la permission réseau pour la synthèse facultative.
 
 Tests du lexique depuis la racine avec un JDK moderne
 

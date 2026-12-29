@@ -2,12 +2,13 @@ plugins { id 'com.android.application' version '8.7.3' }
 android {
     namespace 'tn.sawti'
     compileSdk 34
+    androidResources { noCompress += ["wav"] }
     defaultConfig {
         applicationId 'tn.sawti'
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName "0.7"
+        versionCode 11
+        versionName "0.9"
     }
     buildTypes {
         pilot {

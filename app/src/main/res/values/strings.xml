@@ -4,4 +4,6 @@
     <color name="icon_bg">#006B61</color>
     <string name="scan_seconds">مدّة كل اختيار بالثواني · %1$d</string>
     <string name="clip_duration">اختار تسجيل أقصر من 30 ثانية</string>
+    <string name="scan_beta">تلقائي\n<small><font fgcolor="#FFFFFF" bgcolor="#006B61"> BETA </font></small></string>
+    <string name="scan_description">مسح آلي باللمس ولا بالصوت، نسخة تجريبية</string>
 </resources>

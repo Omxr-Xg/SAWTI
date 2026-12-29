@@ -60,7 +60,9 @@ final class VoiceReview {
         .setTitle("الأصوات")
         .setItems(
             new String[] {
-              available ? "جرّب الصوت التونسي" : "كيفاش نزيد صوت؟",
+              !a.speech.homage.clips.isEmpty()
+                  ? "صوت أمّي · مراجعة التسجيلات"
+                  : available ? "جرّب الصوت التونسي" : "كيفاش نزيد صوت؟",
               "اختار ملفّ أصوات ZIP",
               "تسجيل للجملة المكتوبة",
               "الجمل المسجّلة",
@@ -68,7 +70,8 @@ final class VoiceReview {
             },
             (d, i) -> {
               if (i == 0) {
-                if (available) load(null);
+                if (!a.speech.homage.clips.isEmpty()) a.speech.homage.review(a);
+                else if (available) load(null);
                 else a.status.setText("اختار ملفّ أصوات ZIP ولا تسجيل من التليفون");
               }
               if (i == 1) {

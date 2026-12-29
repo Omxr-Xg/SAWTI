@@ -19,13 +19,29 @@ public class VoiceTest {
 
   @Test
   public void packagedSamplesMatchLabels() throws Exception {
-    Assume.assumeTrue(Arrays.asList(context.getAssets().list("")).contains("derja.zip"));
-    Map<String, byte[]> clips = VoicePack.read(context.getAssets().open("derja.zip"));
-    assertEquals(12, clips.size());
-    Set<String> allowed = new HashSet<>(Arrays.asList("إي", "لا", Main.HELP));
-    for (String[] g : Words.groups) Collections.addAll(allowed, g);
-    assertTrue(allowed.containsAll(clips.keySet()));
-    assertTrue(clips.containsKey(Main.HELP));
+    Hommage h = new Hommage(context);
+    LinkedHashSet<String> expected = new LinkedHashSet<>();
+    for (String[] g : Words.groups) Collections.addAll(expected, g);
+    Collections.addAll(expected, "إي", "لا", Main.HELP);
+    assertEquals(123, expected.size());
+    assertEquals(expected, h.clips.keySet());
+    assertEquals(4, h.approved.size());
+    assertTrue(h.pending(h.lookup(Main.HELP)));
+    assertFalse(h.pending(h.lookup("نحب نحكي معاك")));
+    for (String id : h.clips.values()) {
+      try (InputStream stream = context.getAssets().open("prive/" + id.substring(6) + ".wav")) {
+        assertTrue(VoicePack.valid(VoicePack.bytes(stream, 720044)));
+      }
+    }
+  }
+
+  @Test
+  public void rejectedClipDoesNotReturnAfterReopen() {
+    Hommage h = new Hommage(context);
+    String id = h.lookup("إي");
+    context.getSharedPreferences("review09", Context.MODE_PRIVATE).edit().putInt(id, -1).apply();
+    assertNull(new Hommage(context).lookup("إي"));
+    assertNotNull(h.lookup("لا"));
   }
 
   @Test

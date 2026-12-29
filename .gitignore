@@ -17,3 +17,9 @@ app/src/main/assets/derja.zip
 .venv/
 __pycache__/
 *.dat
+app/src/main/assets/prive/
+*.pem
+*.key
+SAWTI-lien.txt
+Sawti-prive/
+.venv-whisper/
