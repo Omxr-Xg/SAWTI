@@ -173,7 +173,7 @@ public class Main extends Activity {
   }
 
   void phrase(String s) {
-    Button b = button(list, s, WHITE, () -> preview(s));
+    Button b = button(list, s, WHITE, () -> quick(s));
     b.setTextSize(21);
     b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
     b.setPadding(dp(11), dp(5), dp(11), dp(5));
@@ -317,13 +317,11 @@ public class Main extends Activity {
   void suggestKeys() {
     predictions.removeAllViews();
     java.util.List<String> phrases = library.suggest(message());
-    // Keep two stable slots so suggestions do not move the keys under a finger.
+    // Keep two suggestion slots and show the full message before a tap speaks it.
     for (int i = 0; i < 2; i++) {
       String text = i < phrases.size() ? phrases.get(i) : "";
-      Button choice = button(predictions, text, LIGHT, () -> preview(text));
+      Button choice = button(predictions, text, LIGHT, () -> quick(text));
       if (text.isEmpty()) choice.setVisibility(View.INVISIBLE);
-      choice.setSingleLine();
-      choice.setEllipsize(TextUtils.TruncateAt.END);
       choice.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
       leading(choice, R.drawable.sigma_bubble, 22, 22, TEAL);
     }

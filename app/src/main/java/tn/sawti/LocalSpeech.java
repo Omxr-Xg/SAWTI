@@ -74,6 +74,12 @@ final class LocalSpeech {
         }
       ready = best != null && tts.setVoice(best) == TextToSpeech.SUCCESS;
     }
+    // A tap during startup owns the current request only until Stop or a new choice.
+    if (state.step() == Playback.Step.SPEECH) {
+      cancelDeadline();
+      attempt();
+      return;
+    }
     if (state.token() == 0)
       status.accept(ready ? "صوت عربي محلّي" : "ما فماش صوت عربي محلّي، زيد تسجيل");
   }
@@ -96,6 +102,11 @@ final class LocalSpeech {
         files.execute(() -> open(token, source));
         break;
       case SPEECH:
+        if (!initialized && !Main.HELP.equals(text)) {
+          status.accept("نحضّر في الصوت…");
+          timeout(token);
+          return;
+        }
         if (!ready || text.length() > TextToSpeech.getMaxSpeechInputLength()) {
           fail(token);
           return;
