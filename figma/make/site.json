@@ -1,0 +1,10 @@
+{
+  "description": "واجهة تواصل عربية تونسية بديلة للأشخاص ذوي صعوبات الحركة، توفر عبارات سهلة الوصول مع مفضّلات واقتراحات وقراءة صوتية.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
