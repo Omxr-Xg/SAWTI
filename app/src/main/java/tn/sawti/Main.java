@@ -17,6 +17,7 @@ public class Main extends Activity {
   static final int INK = 0xff062832, TEAL = 0xff005c57, LIGHT = 0xffdaefe9, WHITE = 0xffffffff;
   static final String HELP = "عاونّي بالله";
   LinearLayout list, root;
+  ScanPanel scan;
   ScrollView scroll;
   EditText draft;
   TextView status;
@@ -215,7 +216,10 @@ public class Main extends Activity {
               closeKeyboard();
               show(-1);
             });
-    fixed(mode, 114);
+    fixed(mode, 102);
+    Button scanButton = button(top, "تلقائي", LIGHT, this::openScan);
+    scanButton.setContentDescription("مسح آلي باللمس ولا بالصوت");
+    fixed(scanButton, 74);
     leading(mode, R.drawable.sigma_grid, 22, 22, INK);
     outline(mode, PAPER, INK, 2);
     fast = box(true);
@@ -229,11 +233,11 @@ public class Main extends Activity {
   void updateHeader() {
     boolean home = page == -1 && previous == null && !keypad;
     brand.setText(home ? "صوتي" : "ارجع");
-    brand.setTextSize(home ? 34 : 23);
+    brand.setTextSize(home ? 28 : 23);
     leading(
         brand,
         home ? R.drawable.sigma_logo : R.drawable.sigma_back,
-        home ? 38 : 26,
+        home ? 30 : 26,
         home ? 33 : 26,
         TEAL);
     brand.setClickable(!home);
@@ -681,6 +685,10 @@ public class Main extends Activity {
   }
 
   public void onBackPressed() {
+    if (scan != null) {
+      leaveScan();
+      return;
+    }
     if (page == -1 && previous == null) super.onBackPressed();
     else back();
   }
@@ -696,12 +704,48 @@ public class Main extends Activity {
     b.putInt("scroll", scroll.getScrollY());
   }
 
+  void openScan() {
+    if (scan != null) return;
+    closeKeyboard();
+    stop();
+    scan = new ScanPanel(this);
+  }
+
+  void leaveScan() {
+    if (scan == null) return;
+    scan.close();
+    scan = null;
+    setContentView(root);
+    show(-1);
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int code, String[] names, int[] grants) {
+    super.onRequestPermissionsResult(code, names, grants);
+    if (code == ScanPanel.REQUEST && scan != null)
+      scan.permission(
+          grants.length > 0 && grants[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+  }
+
+  @Override
+  public void onWindowFocusChanged(boolean focused) {
+    super.onWindowFocusChanged(focused);
+    if (focused && scan != null) scan.resume();
+  }
+
+  @Override
+  protected void onPause() {
+    if (scan != null) scan.pause();
+    super.onPause();
+  }
+
   protected void onStop() {
     stop();
     super.onStop();
   }
 
   protected void onDestroy() {
+    if (scan != null) scan.close();
     if (speech != null) speech.close();
     super.onDestroy();
   }

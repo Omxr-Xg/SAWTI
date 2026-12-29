@@ -45,4 +45,27 @@ public class DesignTest {
       }
     }
   }
+
+  @Test
+  public void renderScan() throws IOException {
+    try (org.robolectric.android.controller.ActivityController<Main> screen =
+        Robolectric.buildActivity(Main.class).setup()) {
+      Main main = screen.get();
+      main.openScan();
+      View view = ((android.view.ViewGroup) main.findViewById(android.R.id.content)).getChildAt(0);
+      int w = main.dp(360), h = main.dp(780);
+      view.measure(
+          View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, w, h);
+      assertTrue(main.scan != null);
+      Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+      view.draw(new Canvas(bitmap));
+      File folder = new File("build/reports/sigma");
+      folder.mkdirs();
+      try (FileOutputStream file = new FileOutputStream(new File(folder, "scan.png"))) {
+        assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, file));
+      }
+    }
+  }
 }

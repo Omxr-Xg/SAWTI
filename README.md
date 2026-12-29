@@ -1,6 +1,6 @@
-# صوتي · SAWTI 0.5 · pilote
+# صوتي · SAWTI 0.6 · pilote
 
-Prototype de communication en tunisien écrit en caractères arabes. Android 8 ou plus récent. Aucun compte, aucune permission réseau, caméra ou micro demandée par l’application.
+Prototype de communication en tunisien écrit en caractères arabes. Android 8 ou plus récent. Aucun compte, aucune permission réseau ni caméra. La permission micro est facultative et demandée uniquement à l’activation du mode sonore. Voir le [guide du balayage](BALAYAGE.md).
 
 ## Essai en mode avion
 
