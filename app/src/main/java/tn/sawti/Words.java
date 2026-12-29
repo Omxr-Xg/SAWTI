@@ -16,7 +16,14 @@ class Words {
       "سخون برشا",
       "زيدني شوية",
       "أنا جيعانة",
-      "ما عادش نحب"
+      "ما عادش نحب",
+      "نحب نشرب",
+      "نحب كاس ماء",
+      "نحب قهوة بالحليب",
+      "نحب نفطر",
+      "نحب شوية غلّة",
+      "ما نحبّش توّا",
+      "يكفّي هكّا"
     },
     {
       "بدّللي قعدتي",
@@ -29,7 +36,14 @@ class Words {
       "نحب نرقد",
       "حلّ الشباك",
       "بردت",
-      "سخنت"
+      "سخنت",
+      "نحب نقعد",
+      "نحب نتمدّد",
+      "نحب نخرج شوية",
+      "حلّلي الشباك بالله",
+      "بدّللي المخدّة",
+      "نحب نغسل وجهي",
+      "نحب نبدّل حوايجي"
     },
     {
       "يوجعني",
@@ -58,7 +72,14 @@ class Words {
       "جيبلي ورقة وستيلو",
       "سكّر الضوّ",
       "وين تليفوني؟",
-      "نحب نروّح"
+      "نحب نروّح",
+      "قرّبلي الطاولة",
+      "سكّر الشباك",
+      "أعطيني الريموت",
+      "نحب نتفرّج في التلفزة",
+      "وين النظّارات؟",
+      "جيبلي منديل",
+      "حلّ الستار"
     },
     {
       "نحب نحكي معاك",
@@ -72,6 +93,26 @@ class Words {
       "احكيلي أكثر",
       "عاود قولها",
       "بالشوية، يعيشك",
+      "نحب نحكي مع ولدي",
+      "عندي حاجة نقولهالك",
+      "اسمعني للآخر",
+      "ما فهمتش",
+      "موش هكّا",
+      "إي بالضبط",
+      "شنوّة أخباركم؟",
+      "شنوّة صار؟",
+      "وقتاش تروّح؟",
+      "خلّيني نخمّم",
+      "استنّى نكتبلك",
+      "ما تستعجلنيش",
+      "نحب نسقسيك",
+      "أحكي بشويّة",
+      "برا ارتاح",
+      "صباح الخير",
+      "تصبح على خير",
+      "بالشفاء",
+      "عسلامة",
+      "بالسلامة",
       "يعطيك الصحّة"
     },
     {
@@ -86,7 +127,14 @@ class Words {
       "يعطيك الصحّة",
       "أنا فرحانة",
       "أنا مقلقة",
-      "أنا خايفة"
+      "أنا خايفة",
+      "نحب نقعد معاكم",
+      "ضحّكتني",
+      "فرحت كي شفتك",
+      "ربي يحفظكم",
+      "ما تقلقش عليّا",
+      "نحب نسمع صوتك",
+      "أما توحّشتكم"
     },
     {"نحب دوايا", "نحب الزيت", "نحب العسل"}
   };
@@ -99,29 +147,113 @@ class Words {
     return new Index(saved).search(query);
   }
 
-  static final class Index {
-    private final Map<String, String> entries = new LinkedHashMap<>();
+  // Search keys never replace the user's wording or the exact key for an audio binding.
+  private static String spelling(String s) {
+    return key(s)
+        .replaceAll("[؟،!,.…]+", " ")
+        .replaceAll("\\s+", " ")
+        .trim()
+        .replace("تلفون", "تليفون")
+        .replace("مانحبش", "ما نحبش")
+        .replace("منحبش", "ما نحبش")
+        .replaceAll("(^| )مش(?= |$)", "$1موش");
+  }
 
-    Index(Collection<String> saved) {
-      for (String phrase : saved) add(phrase);
-      for (String[] group : groups) for (String phrase : group) add(phrase);
+  static final class Index {
+    private final Map<String, Entry> entries = new LinkedHashMap<>();
+
+    private static final class Entry {
+      final String text, normalized, compact;
+      final String[] tokens;
+      final boolean medical;
+
+      Entry(String text, boolean medical) {
+        this.text = text;
+        this.normalized = spelling(text);
+        compact = normalized.replace(" ", "");
+        tokens = normalized.split(" ");
+        this.medical = medical;
+      }
     }
 
-    private void add(String phrase) {
+    Index(Collection<String> saved) {
+      Set<String> medical = new HashSet<>(Arrays.asList(groups[2]));
+      Collections.addAll(medical, groups[6]);
+      for (String text : saved) add(text, medical.contains(text));
+      for (int i = 0; i < groups.length; i++)
+        for (String text : groups[i]) add(text, medical.contains(text));
+    }
+
+    private void add(String phrase, boolean medical) {
       String normalized = key(phrase);
-      if (!normalized.isEmpty()) entries.putIfAbsent(normalized, phrase);
+      if (!normalized.isEmpty()) entries.putIfAbsent(normalized, new Entry(phrase, medical));
+    }
+
+    private static boolean oneMissing(String typed, String word) {
+      if (typed.length() < 4
+          || word.length() != typed.length() + 1
+          || typed.charAt(0) != word.charAt(0)
+          || word.endsWith("ش")) return false;
+      int i = 0;
+      while (i < typed.length() && typed.charAt(i) == word.charAt(i)) i++;
+      return word.regionMatches(i + 1, typed, i, typed.length() - i);
+    }
+
+    private static int rank(Entry e, String q, String joined, String[] query) {
+      String k = e.normalized;
+      if (q.isEmpty()) return 0;
+      if (q.startsWith("نحب") && (k.startsWith("ما ") || k.startsWith("موش "))) return -1;
+      if (k.startsWith(q)) return 0;
+      if (e.compact.startsWith(joined)) return 1;
+      if (k.contains(q)) return 2;
+      if (query.length > e.tokens.length) return -1;
+      int at = 0;
+      boolean fuzzy = false;
+      for (int n = 0; n < query.length; n++) {
+        String token = query[n];
+        boolean found = false;
+        while (at < e.tokens.length) {
+          String word = e.tokens[at++];
+          if (word.equals(token) || (n == query.length - 1 && word.startsWith(token))) {
+            found = true;
+            break;
+          }
+          if (!e.medical && !fuzzy && oneMissing(token, word)) {
+            fuzzy = true;
+            found = true;
+            break;
+          }
+          if (n == 0 && (token.equals("ما") || token.equals("موش"))) return -1;
+        }
+        if (!found) return -1;
+      }
+      return fuzzy ? 4 : 3;
     }
 
     List<String> search(String query) {
-      String q = key(query);
+      return search(query, Collections.emptyMap(), Collections.emptySet());
+    }
+
+    List<String> search(String query, Map<String, Integer> counts, Set<String> stars) {
+      String q = spelling(query), joined = q.replace(" ", "");
+      String[] tokens = q.split(" ");
       List<String> result = new ArrayList<>(4);
-      for (boolean prefix : new boolean[] {true, false}) {
-        for (Map.Entry<String, String> item : entries.entrySet()) {
-          String k = item.getKey();
-          if (k.equals(q) || !k.contains(q) || k.startsWith(q) != prefix) continue;
-          result.add(item.getValue());
-          if (result.size() == 4) return result;
-        }
+      int[] scores = new int[4];
+      for (Entry e : entries.values()) {
+        if (e.text.equals(query.trim())) continue;
+        int rank = rank(e, q, joined, tokens);
+        if (rank < 0) continue;
+        int score =
+            rank * 100
+                - (stars.contains(e.text) ? 40 : 0)
+                - Math.min(30, counts.getOrDefault(e.text, 0));
+        int pos = 0;
+        while (pos < result.size() && scores[pos] <= score) pos++;
+        if (pos >= 4) continue;
+        if (result.size() == 4) result.remove(3);
+        for (int j = result.size(); j > pos; j--) scores[j] = scores[j - 1];
+        scores[pos] = score;
+        result.add(pos, e.text);
       }
       return result;
     }

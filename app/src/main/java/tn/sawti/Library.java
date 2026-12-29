@@ -14,6 +14,43 @@ final class Library {
 
   private final Store store;
   private Words.Index index;
+  private final Map<String, Integer> counts = new HashMap<>();
+
+  Set<String> recordings() {
+    Set<String> result = new TreeSet<>();
+    for (String key : data.keySet()) if (key.startsWith("clip:")) result.add(key.substring(5));
+    return result;
+  }
+
+  boolean learning() {
+    return Boolean.TRUE.equals(data.get("learning"));
+  }
+
+  void learn(boolean on) {
+    Map<String, Object> changes = new HashMap<>();
+    changes.put("learning", on);
+    if (!on) {
+      for (String key : data.keySet()) if (key.startsWith("count:")) changes.put(key, null);
+      counts.clear();
+    }
+    save(changes);
+  }
+
+  // Only count explicit choices from the built-in catalogue. No free text, audio or timestamps.
+  void chosen(String phrase) {
+    if (!learning()) return;
+    for (String[] group : Words.groups)
+      for (String word : group)
+        if (word.equals(phrase)) {
+          int n = Math.min(30, counts.getOrDefault(word, 0) + 1);
+          counts.put(word, n);
+          String key = "count:" + word;
+          data.put(key, n);
+          store.apply(Collections.singletonMap(key, n));
+          return;
+        }
+  }
+
   private final Map<String, Object> data;
   private final SortedSet<String> stars = new TreeSet<>();
   private final Map<String, Integer> custom = new TreeMap<>();
@@ -21,6 +58,9 @@ final class Library {
   Library(Store store) {
     this.store = store;
     data = new HashMap<>(store.load());
+    if (learning())
+      for (String key : data.keySet())
+        if (key.startsWith("count:")) counts.put(key.substring(6), (Integer) data.get(key));
     Object favorites = data.get("favorites");
     if (favorites instanceof Set) {
       for (Object item : (Set<?>) favorites) stars.add((String) item);
@@ -77,7 +117,7 @@ final class Library {
       candidates.addAll(custom.keySet());
       index = new Words.Index(candidates);
     }
-    return index.search(query);
+    return index.search(query, counts, stars);
   }
 
   String clip(String text) {

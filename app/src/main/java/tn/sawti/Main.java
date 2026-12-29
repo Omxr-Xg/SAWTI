@@ -18,6 +18,7 @@ public class Main extends Activity {
   static final String HELP = "عاونّي بالله";
   LinearLayout list, root;
   ScanPanel scan;
+  VoiceReview voices;
   ScrollView scroll;
   EditText draft;
   TextView status;
@@ -100,6 +101,7 @@ public class Main extends Activity {
   }
 
   void quick(String s) {
+    library.chosen(s);
     String before = previous == null ? draft.getText().toString() : previous;
     select(s);
     previous = before;
@@ -175,6 +177,11 @@ public class Main extends Activity {
 
   void phrase(String s) {
     Button b = button(list, s, WHITE, () -> quick(s));
+    b.setOnLongClickListener(
+        v -> {
+          preview(s);
+          return true;
+        });
     b.setTextSize(21);
     b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
     b.setPadding(dp(11), dp(5), dp(11), dp(5));
@@ -313,7 +320,7 @@ public class Main extends Activity {
       outline(saved, WHITE, 0xffa7baba, 1);
       if (!simple) {
         button(list, "جُملي  ·  زيد ولا بدّل", LIGHT, this::managePhrase);
-        button(list, "تسجيل للجملة المكتوبة", LIGHT, this::manageAudio);
+        button(list, "الأصوات والاقتراحات", LIGHT, voices::menu);
       }
     }
   }
@@ -390,6 +397,7 @@ public class Main extends Activity {
     super.onCreate(state);
     font = getResources().getFont(R.font.tajawal_bold);
     library = new Library(new AndroidStore(this));
+    voices = new VoiceReview(this);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
     simple = library.simple();
     pending = state == null ? null : state.getString("pending");
@@ -567,7 +575,7 @@ public class Main extends Activity {
               }
               if (i == 2) {
                 new AlertDialog.Builder(this)
-                    .setMessage("نمسح الجملة من جُملي والمفضّلة وننحّي الربط بالتسجيل؟")
+                    .setMessage("نمسح الجملة من جُملي والمفضّلة وننحّي التسجيل المحلّي؟")
                     .setNegativeButton("لا", null)
                     .setPositiveButton(
                         "إي",
@@ -584,7 +592,7 @@ public class Main extends Activity {
               edit.setText(s);
               new AlertDialog.Builder(this)
                   .setView(edit)
-                  .setMessage("كي تبدّل الجملة، يتنحّى الربط بالتسجيل القديم")
+                  .setMessage("كي تبدّل الجملة، يتنحّى التسجيل بالتسجيل القديم")
                   .setNegativeButton("رجوع", null)
                   .setPositiveButton(
                       "اختار الموضوع", (d, w) -> chooseCategory(s, edit.getText().toString()))
@@ -622,12 +630,21 @@ public class Main extends Activity {
     new AlertDialog.Builder(this)
         .setTitle(s)
         .setItems(
-            new String[] {"اختار تسجيل من التليفون", "نحّي الربط بالتسجيل"},
+            new String[] {"اختار تسجيل من التليفون", "نحّي التسجيل المحلّي"},
             (d, i) -> {
               if (i == 1) {
-                stop();
-                library.link(s, null);
-                status.setText("تنحّى الربط");
+                new AlertDialog.Builder(this)
+                    .setTitle("تحبّ تنحّي التسجيل من صوتي؟")
+                    .setMessage(s)
+                    .setNegativeButton("لا", null)
+                    .setPositiveButton(
+                        "نحّي",
+                        (dialog, button) -> {
+                          stop();
+                          library.link(s, null);
+                          status.setText("تنحّى التسجيل");
+                        })
+                    .show();
                 return;
               }
               pending = s;
@@ -648,6 +665,13 @@ public class Main extends Activity {
 
   protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
+    if (code == VoiceReview.PICK) {
+      if (result == RESULT_OK
+          && data != null
+          && data.getData() != null
+          && "content".equals(data.getData().getScheme())) voices.load(data.getData());
+      return;
+    }
     if (code != 8) return;
     String target = pending;
     pending = null;
@@ -659,20 +683,10 @@ public class Main extends Activity {
     }
     new AlertDialog.Builder(this)
         .setTitle(target)
-        .setMessage("تأكّد اللي التسجيل يقول نفس الجملة قبل ما تربطو بيها")
+        .setMessage("اسمع التسجيل قبل ما تعتمد نسخة على التليفون")
         .setNegativeButton("رجوع", null)
-        .setPositiveButton("اربط التسجيل", (dialog, which) -> bindRecording(target, uri))
+        .setPositiveButton("اسمع وراجع", (dialog, which) -> voices.single(target, uri))
         .show();
-  }
-
-  private void bindRecording(String target, Uri uri) {
-    try {
-      getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      library.link(target, uri.toString());
-      status.setText("التسجيل مربوط بالجملة");
-    } catch (SecurityException | IllegalArgumentException e) {
-      status.setText("ما نجّمتش نربط التسجيل");
-    }
   }
 
   void back() {
@@ -705,6 +719,7 @@ public class Main extends Activity {
   }
 
   void openScan() {
+    voices.close();
     if (scan != null) return;
     closeKeyboard();
     stop();
@@ -735,6 +750,7 @@ public class Main extends Activity {
 
   @Override
   protected void onPause() {
+    voices.close();
     if (scan != null) scan.pause();
     super.onPause();
   }

@@ -12,3 +12,8 @@ local.properties
 *.m4a
 *.mp4
 *.aac
+app/src/main/assets/derja.zip
+*.zip
+.venv/
+__pycache__/
+*.dat

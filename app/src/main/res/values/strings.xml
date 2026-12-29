@@ -3,4 +3,5 @@
     <string name="muted">الصوت مسكّر، علّي في الصوت</string>
     <color name="icon_bg">#006B61</color>
     <string name="scan_seconds">مدّة كل اختيار بالثواني · %1$d</string>
+    <string name="clip_duration">اختار تسجيل أقصر من 30 ثانية</string>
 </resources>
