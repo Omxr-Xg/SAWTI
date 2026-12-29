@@ -6,7 +6,27 @@ android {
         applicationId 'tn.sawti'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '0.2'
+        versionCode 3
+        versionName '0.3'
     }
+    buildTypes {
+        pilot {
+            initWith release
+            debuggable false
+            signingConfig signingConfigs.debug
+        }
+    }
+    testOptions.unitTests.includeAndroidResources = true
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}
+
+// Keep the lightweight JVM checks runnable without an Android runtime as well.
+android.sourceSets.test.java.srcDir '../tests'
+tasks.withType(Test).configureEach {
+    exclude '**/WordsTest.class', '**/LibraryTest.class'
+    enableAssertions = true
 }

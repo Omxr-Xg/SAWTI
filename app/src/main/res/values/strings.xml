@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">صوتي</string>
+    <string name="muted">الصوت مسكّر، علّي في الصوت</string>
+    <color name="icon_bg">#006B61</color>
+</resources>
