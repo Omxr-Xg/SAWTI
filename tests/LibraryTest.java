@@ -34,7 +34,7 @@ class LibraryTest {
     assert "first".equals(lib.clip(a));
     assert !lib.put(null, "  ", 0);
     assert !lib.put(null, "بدللي قعدتي", 1);
-    assert !lib.put(null, a, 6);
+    assert !lib.put(null, a, Words.groups.length);
     assert lib.put(null, a, 4);
     assert !lib.put(null, "نمشي للبحرْ", 3);
     lib.setSimple(true);

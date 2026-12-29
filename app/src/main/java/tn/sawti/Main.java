@@ -14,7 +14,7 @@ import android.widget.*;
 import java.util.Locale;
 
 public class Main extends Activity {
-  static final int INK = 0xff15394a, TEAL = 0xff006b61, LIGHT = 0xffdaefe9, WHITE = 0xffffffff;
+  static final int INK = 0xff062832, TEAL = 0xff005c57, LIGHT = 0xffdaefe9, WHITE = 0xffffffff;
   static final String HELP = "عاونّي بالله";
   LinearLayout list, root;
   ScrollView scroll;
@@ -59,6 +59,13 @@ public class Main extends Activity {
     Button b = new Button(this);
     b.setTextLocale(java.util.Locale.forLanguageTag("ar-TN"));
     b.setText(label);
+    b.setTypeface(font);
+    b.setStateListAnimator(null);
+    b.setForeground(
+        new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x23005c57),
+            null,
+            new android.graphics.drawable.ColorDrawable(WHITE)));
     b.setTextSize(19);
     b.setTextColor(color == TEAL ? WHITE : INK);
     b.setPadding(dp(5), dp(7), dp(5), dp(7));
@@ -77,6 +84,7 @@ public class Main extends Activity {
   void closeKeyboard() {
     getSystemService(InputMethodManager.class).hideSoftInputFromWindow(draft.getWindowToken(), 0);
     draft.clearFocus();
+    keypad = false;
   }
 
   void select(String s) {
@@ -94,6 +102,7 @@ public class Main extends Activity {
     String before = previous == null ? draft.getText().toString() : previous;
     select(s);
     previous = before;
+    updateHeader();
     speak();
   }
 
@@ -101,42 +110,267 @@ public class Main extends Activity {
     String before = previous == null ? draft.getText().toString() : previous;
     select(s);
     if (!before.isEmpty() && !before.equals(s)) previous = before;
+    updateHeader();
+  }
+
+  private static final int PAPER = 0xfff8f7f2;
+  private static final int[] ART = {
+    R.drawable.sigma_food,
+    R.drawable.sigma_comfort,
+    R.drawable.sigma_health,
+    R.drawable.sigma_house,
+    R.drawable.sigma_talk,
+    R.drawable.sigma_feelings,
+    R.drawable.sigma_illness
+  };
+  private static final int[] TILE = {
+    0xffffe2cd, 0xffead9fa, 0xffcef3de, 0xffffefca, 0xffc8e8f7, 0xfffbd9db, 0xffe4e9fc
+  };
+  Button mode, brand, talk, keys;
+  LinearLayout fast, predictions;
+  boolean keypad;
+  android.graphics.Typeface font;
+
+  android.graphics.drawable.Drawable icon(int id, int width, int height, int color) {
+    android.graphics.drawable.Drawable d = getDrawable(id).mutate();
+    if (color != 0) d.setTint(color);
+    d.setBounds(0, 0, dp(width), dp(height));
+    return d;
+  }
+
+  void leading(TextView v, int id, int width, int height, int color) {
+    v.setCompoundDrawablesRelative(icon(id, width, height, color), null, null, null);
+    v.setCompoundDrawablePadding(dp(5));
+  }
+
+  void fixed(View v, int width) {
+    LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) v.getLayoutParams();
+    params.weight = 0;
+    params.width = dp(width);
+    if (v instanceof Button && ((Button) v).getText().length() == 0) ((Button) v).setTextSize(1);
+    params.gravity = Gravity.CENTER_VERTICAL;
+    v.setLayoutParams(params);
+  }
+
+  void outline(View v, int fill, int stroke, int thickness) {
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(fill);
+    bg.setCornerRadius(dp(14));
+    bg.setStroke(dp(thickness), stroke);
+    v.setBackground(bg);
+  }
+
+  void heading(String label) {
+    TextView h = new TextView(this);
+    h.setText(label);
+    h.setTextSize(24);
+    h.setTextColor(INK);
+    h.setTypeface(font);
+    h.setGravity(Gravity.START);
+    if (android.os.Build.VERSION.SDK_INT >= 28) h.setAccessibilityHeading(true);
+    h.setPadding(dp(4), dp(7), dp(4), 0);
+    add(list, h);
   }
 
   void phrase(String s) {
-    button(list, s, WHITE, () -> preview(s));
+    Button b = button(list, s, WHITE, () -> preview(s));
+    b.setTextSize(21);
+    b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+    b.setPadding(dp(11), dp(5), dp(11), dp(5));
+    leading(b, R.drawable.sigma_bubble, 25, 25, TEAL);
+    outline(b, WHITE, 0xffa7baba, 1);
   }
 
-  void show(int id) {
-    page = id;
-    list.removeAllViews();
-    scroll.scrollTo(0, 0);
-    if (id == -2) {
-      for (String s : library.suggest(message())) phrase(s);
-      if (list.getChildCount() == 0) button(list, "ما فماش اقتراحات · رجوع", LIGHT, () -> show(-1));
-    } else if (id >= 0) {
-      button(list, "↪  رجوع", LIGHT, () -> show(-1));
-      for (String s : library.category(id)) phrase(s);
-    } else if (simple) {
-      for (String s : new String[] {"يوجعني", "بدّللي قعدتي", "نحب نرتاح", "نحب نحكي معاك"})
-        phrase(s);
-    } else {
-      for (int i = 0; i < 6; i += 2) {
-        LinearLayout row = box(true);
-        list.addView(row);
-        for (int j = i; j < i + 2; j++) {
-          int k = j;
-          button(row, Words.titles[k], WHITE, () -> show(k));
-        }
-      }
-      for (String s : library.favorites()) phrase(s);
-      button(list, "جُملي  ·  زيد ولا بدّل", LIGHT, this::managePhrase);
-      button(list, "🎙  تسجيل للجملة المكتوبة", LIGHT, this::manageAudio);
+  void reply(String label, String text, int image, int fill, int ink) {
+    Button b = button(fast, label, fill, () -> quick(text));
+    b.setTextColor(ink);
+    b.setTextSize(22);
+    b.setCompoundDrawables(null, icon(image, 29, 29, ink), null, null);
+  }
+
+  void applyMode() {
+    mode.setText(simple ? "الكلّ" : "تبسيط");
+    mode.setSelected(simple);
+    for (int i = 0; i < fast.getChildCount(); i++) {
+      Button b = (Button) fast.getChildAt(i);
+      b.setMinHeight(dp(simple ? 100 : 72));
+      b.setTextSize(simple ? 26 : 22);
     }
   }
 
+  void header() {
+    LinearLayout top = box(true);
+    root.addView(top);
+    brand = button(top, "صوتي", PAPER, this::back);
+    brand.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+    mode =
+        button(
+            top,
+            "تبسيط",
+            PAPER,
+            () -> {
+              simple = !simple;
+              library.setSimple(simple);
+              applyMode();
+              closeKeyboard();
+              show(-1);
+            });
+    fixed(mode, 114);
+    leading(mode, R.drawable.sigma_grid, 22, 22, INK);
+    outline(mode, PAPER, INK, 2);
+    fast = box(true);
+    root.addView(fast);
+    reply("إي", "إي", R.drawable.sigma_check, 0xffb3eacd, 0xff003e25);
+    reply("لا", "لا", R.drawable.sigma_cross, 0xffffd7bc, 0xff800909);
+    reply("عاونّي", HELP, R.drawable.sigma_bell, 0xfffbd0d6, 0xff78090d);
+    applyMode();
+  }
+
+  void updateHeader() {
+    boolean home = page == -1 && previous == null && !keypad;
+    brand.setText(home ? "صوتي" : "ارجع");
+    brand.setTextSize(home ? 34 : 23);
+    leading(
+        brand,
+        home ? R.drawable.sigma_logo : R.drawable.sigma_back,
+        home ? 38 : 26,
+        home ? 33 : 26,
+        TEAL);
+    brand.setClickable(!home);
+    brand.setFocusable(!home);
+    keys.setSelected(keypad);
+    keys.setContentDescription(keypad ? "سكّر الكلافيي" : "حلّ الكلافيي");
+    outline(keys, keypad ? LIGHT : PAPER, 0xffdeddd7, 1);
+  }
+
+  void show(int id) {
+    if (id != -2) keypad = false;
+    page = id;
+    updateHeader();
+    list.removeAllViews();
+    scroll.scrollTo(0, 0);
+    if (id == -2) {
+      if (keypad) {
+        predictions = box(false);
+        list.addView(predictions);
+        suggestKeys();
+        drawKeys();
+        return;
+      }
+      for (String s : library.suggest(message())) phrase(s);
+      if (list.getChildCount() == 0) button(list, "ما فماش اقتراحات · رجوع", LIGHT, () -> show(-1));
+    } else if (id == -3) {
+      heading("المفضّلة");
+      for (String s : library.favorites()) phrase(s);
+      if (library.favorites().isEmpty()) heading("اضغط على النجمة باش تزيد جملة");
+    } else if (id >= 0) {
+      heading(Words.titles[id]);
+      for (String s : library.category(id)) phrase(s);
+    } else {
+      if (!simple) {
+        heading("جمل سريعة");
+        phrase("بدّللي قعدتي");
+        phrase("نحب نحكي معاك");
+        heading("المواضيع");
+        for (int i = 0; i < ART.length; i += 2) {
+          LinearLayout row = box(true);
+          list.addView(row);
+          for (int k = i; k < Math.min(i + 2, ART.length); k++) {
+            final int topic = k;
+            Button b =
+                button(
+                    row,
+                    Words.titles[k],
+                    TILE[k],
+                    () -> {
+                      closeKeyboard();
+                      show(topic);
+                    });
+            b.setMinHeight(dp(68));
+            b.setTextSize(20);
+            b.setPadding(dp(8), dp(4), dp(8), dp(4));
+            leading(b, ART[k], 57, 46, 0);
+          }
+        }
+      } else {
+        for (String s : new String[] {"يوجعني", "بدّللي قعدتي", "نحب نرتاح", "نحب نحكي معاك"})
+          phrase(s);
+      }
+      Button saved =
+          button(
+              list,
+              "المفضّلة",
+              WHITE,
+              () -> {
+                closeKeyboard();
+                show(-3);
+              });
+      leading(saved, R.drawable.sigma_saved, 25, 25, 0xffb68400);
+      outline(saved, WHITE, 0xffa7baba, 1);
+      if (!simple) {
+        button(list, "جُملي  ·  زيد ولا بدّل", LIGHT, this::managePhrase);
+        button(list, "تسجيل للجملة المكتوبة", LIGHT, this::manageAudio);
+      }
+    }
+  }
+
+  void suggestKeys() {
+    predictions.removeAllViews();
+    java.util.List<String> phrases = library.suggest(message());
+    // Keep two stable slots so suggestions do not move the keys under a finger.
+    for (int i = 0; i < 2; i++) {
+      String text = i < phrases.size() ? phrases.get(i) : "";
+      Button choice = button(predictions, text, LIGHT, () -> preview(text));
+      if (text.isEmpty()) choice.setVisibility(View.INVISIBLE);
+      choice.setSingleLine();
+      choice.setEllipsize(TextUtils.TruncateAt.END);
+      choice.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+      leading(choice, R.drawable.sigma_bubble, 22, 22, TEAL);
+    }
+  }
+
+  void drawKeys() {
+    String[] rows = {"ابتثج", "حخدذر", "زسشصض", "طظعغف", "قكلمن", "هويأة", "ىءإؤئ"};
+    for (String letters : rows) {
+      LinearLayout row = box(true);
+      list.addView(row);
+      for (int i = 0; i < letters.length(); i++) {
+        String letter = letters.substring(i, i + 1);
+        button(row, letter, WHITE, () -> edit(letter)).setTextSize(23);
+      }
+    }
+    LinearLayout row = box(true);
+    list.addView(row);
+    button(row, "فراغ", LIGHT, () -> edit(" "));
+    button(row, "؟", WHITE, () -> edit("؟"));
+    button(row, "امسح الكلّ", WHITE, () -> preview(""));
+  }
+
+  void edit(String replacement) {
+    int a = Math.min(draft.getSelectionStart(), draft.getSelectionEnd());
+    int b = Math.max(draft.getSelectionStart(), draft.getSelectionEnd());
+    if (a < 0) return;
+    if (replacement.isEmpty() && a == b && a > 0)
+      a = Character.offsetByCodePoints(draft.getText(), a, -1);
+    draft.getText().replace(a, b, replacement);
+    draft.setSelection(a + replacement.length());
+  }
+
+  void playbackButton() {
+    boolean playing = speech != null && speech.active();
+    talk.setText(playing ? "وقّف" : "احكي");
+    leading(talk, playing ? R.drawable.sigma_stop : R.drawable.sigma_sound, 28, 28, WHITE);
+    paint(talk, playing ? 0xff8b252d : TEAL);
+  }
+
   void updateStar() {
-    fav.setText(library.favorites().contains(message()) ? "★" : "☆");
+    boolean saved = library.favorites().contains(message());
+    fav.setCompoundDrawables(
+        null,
+        icon(saved ? R.drawable.sigma_saved : R.drawable.sigma_star, 28, 28, 0xffb58400),
+        null,
+        null);
+    fav.setSelected(saved);
     fav.setContentDescription(
         library.favorites().contains(message()) ? "نحّي من المفضّلة" : "زيد للمفضّلة");
   }
@@ -144,6 +378,7 @@ public class Main extends Activity {
   void toggle() {
     String s = message();
     if (Words.key(s).isEmpty()) return;
+    closeKeyboard();
     library.toggle(s);
     updateStar();
     show(-1);
@@ -151,24 +386,20 @@ public class Main extends Activity {
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    font = getResources().getFont(R.font.tajawal_bold);
     library = new Library(new AndroidStore(this));
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
     simple = library.simple();
     pending = state == null ? null : state.getString("pending");
     root = box(false);
     root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-    root.setBackgroundColor(0xfff2f6f5);
+    root.setBackgroundColor(PAPER);
     root.setPadding(dp(8), dp(4), dp(8), dp(4));
     setContentView(root);
     getWindow().setStatusBarColor(INK);
     root.setFocusableInTouchMode(true);
     root.requestFocus();
-    LinearLayout fast = box(true);
-    root.addView(fast);
-    button(fast, "إي", LIGHT, () -> quick("إي"));
-    button(fast, "لا", 0xffffebcd, () -> quick("لا"));
-    button(fast, "عاونّي", 0xffffcfc9, () -> quick(HELP));
-    button(fast, "رجوع", WHITE, this::back);
+    header();
     draft = new EditText(this);
     draft.setTextDirection(View.TEXT_DIRECTION_RTL);
     draft.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -189,45 +420,77 @@ public class Main extends Activity {
     paint(draft, WHITE);
     // Keep immediate replies reachable even while the keyboard reduces the viewport.
     scroll = new ScrollView(this);
+    scroll.setVerticalScrollBarEnabled(false);
     root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
     LinearLayout body = box(false);
     scroll.addView(body);
-    add(body, draft);
+    LinearLayout card = box(false);
+    card.setPadding(dp(5), dp(4), dp(5), dp(5));
+    outline(card, WHITE, 0xff00786e, 2);
+    add(body, card);
+    LinearLayout editor = box(true);
+    card.addView(editor);
+    draft.setTypeface(font);
+    draft.setTextSize(24);
+    draft.setPadding(dp(5), dp(4), dp(5), dp(4));
+    add(editor, draft);
+    fav = button(editor, "", WHITE, this::toggle);
+    fixed(fav, 50);
     LinearLayout actions = box(true);
-    body.addView(actions);
-    button(actions, "احكي", TEAL, this::speak);
-    button(actions, "وقّف", WHITE, this::stop);
-    button(actions, "امسح", WHITE, () -> preview(""));
-    fav = button(actions, "☆", 0xffffebcd, this::toggle);
+    card.addView(actions);
+    talk =
+        button(
+            actions,
+            "احكي",
+            TEAL,
+            () -> {
+              if (speech.active()) stop();
+              else speak();
+            });
+    talk.setTextSize(23);
+    talk.setMinHeight(dp(56));
+    talk.setPadding(dp(14), dp(6), dp(14), dp(6));
+    playbackButton();
+    keys =
+        button(
+            actions,
+            "",
+            PAPER,
+            () -> {
+              boolean open = !keypad;
+              closeKeyboard();
+              keypad = open;
+              show(open ? -2 : -1);
+            });
+    fixed(keys, 54);
+    keys.setMinHeight(dp(56));
+    keys.setCompoundDrawables(null, icon(R.drawable.sigma_keyboard, 28, 28, INK), null, null);
+    Button erase = button(actions, "", PAPER, () -> edit(""));
+    fixed(erase, 54);
+    erase.setMinHeight(dp(56));
+    erase.setCompoundDrawables(null, icon(R.drawable.sigma_erase, 27, 27, INK), null, null);
+    erase.setContentDescription("امحي حرف");
+    erase.setOnLongClickListener(
+        v -> {
+          preview("");
+          return true;
+        });
+    outline(erase, PAPER, 0xffdeddd7, 1);
     status = new TextView(this);
-    status.setTextColor(INK);
+    status.setTypeface(font);
+    status.setTextColor(TEAL);
     status.setGravity(Gravity.CENTER);
     status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-    status.setText("صوتي  ·  نحضّر في الصوت");
-    add(body, status);
+    status.setText("نحضّر في الصوت…");
+    add(card, status);
     list = box(false);
     body.addView(list);
-    LinearLayout modes = box(true);
-    root.addView(modes);
-    button(
-        modes,
-        "صوتي",
-        LIGHT,
-        () -> {
-          closeKeyboard();
-          show(-1);
-        });
-    button(modes, "اقتراحات", WHITE, () -> show(-2));
-    button(
-        modes,
-        simple ? "الكلّ" : "تبسيط",
-        WHITE,
-        () -> {
-          simple = !simple;
-          library.setSimple(simple);
-          ((Button) modes.getChildAt(2)).setText(simple ? "الكلّ" : "تبسيط");
-          closeKeyboard();
-          show(-1);
+    draft.setOnClickListener(
+        v -> {
+          if (keypad) {
+            keypad = false;
+            show(-2);
+          }
         });
     draft.addTextChangedListener(
         new TextWatcher() {
@@ -240,18 +503,30 @@ public class Main extends Activity {
             if (selecting) return;
             stop();
             previous = null;
+            if (keypad) {
+              suggestKeys();
+              updateHeader();
+              return;
+            }
             show(e.length() == 0 ? -1 : -2);
           }
         });
     select(state == null ? "" : state.getString("draft", ""));
     if (state != null) {
+      keypad = state.getBoolean("keypad");
       previous = state.getString("previous");
       show(state.getInt("page", -1));
       draft.setSelection(Math.min(state.getInt("cursor", draft.length()), draft.length()));
       int y = state.getInt("scroll");
       scroll.post(() -> scroll.scrollTo(0, y));
     }
-    speech = new LocalSpeech(this, status::setText);
+    speech =
+        new LocalSpeech(
+            this,
+            value -> {
+              status.setText(value);
+              playbackButton();
+            });
   }
 
   void stop() {
@@ -416,6 +691,7 @@ public class Main extends Activity {
     super.onSaveInstanceState(b);
     b.putString("draft", draft.getText().toString());
     b.putString("pending", pending);
+    b.putBoolean("keypad", keypad);
     b.putString("previous", previous);
     b.putInt("page", page);
     b.putInt("cursor", Math.max(0, draft.getSelectionStart()));

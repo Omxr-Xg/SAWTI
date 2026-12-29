@@ -131,4 +131,48 @@ public class ActivityTest {
     prompt.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
     assertNull(main.library.clip("إي"));
   }
+
+  @Test
+  public void arabicPadEditsAndRefreshesPredictions() {
+    main.keys.performClick();
+    assertTrue(main.keypad);
+    main.edit("نحب");
+    assertTrue(((Button) main.predictions.getChildAt(0)).getText().toString().startsWith("نحب"));
+    main.edit("😀");
+    main.edit("");
+    assertEquals("نحب", main.message());
+    main.draft.setSelection(0, 3);
+    main.edit("شوية");
+    assertEquals("شوية", main.message());
+    screen.recreate();
+    main = screen.get();
+    assertTrue(main.keypad);
+    assertEquals("شوية", main.message());
+    main.back();
+    assertFalse(main.keypad);
+  }
+
+  @Test
+  public void seventhTopicAndFavoritesAreReachable() {
+    assertEquals(7, Words.titles.length);
+    main.show(6);
+    assertTrue(main.library.category(6).contains("نحب دوايا"));
+    main.preview("نحب دوايا");
+    assertFalse(main.speech.active());
+    main.fav.performClick();
+    main.show(-3);
+    assertTrue(main.library.favorites().contains(main.message()));
+    main.brand.performClick();
+    assertEquals(-1, main.page);
+  }
+
+  @Test
+  public void simpleModeKeepsAllThreeDirectReplies() {
+    main.mode.performClick();
+    assertTrue(main.simple);
+    assertEquals(3, main.fast.getChildCount());
+    assertEquals(5, main.list.getChildCount());
+    main.mode.performClick();
+    assertFalse(main.simple);
+  }
 }

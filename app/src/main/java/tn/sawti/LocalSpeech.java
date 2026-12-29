@@ -216,6 +216,10 @@ final class LocalSpeech {
     status.accept("كمّلت");
   }
 
+  boolean active() {
+    return state.step() == Playback.Step.RECORDING || state.step() == Playback.Step.SPEECH;
+  }
+
   void stop() {
     boolean active = state.step() != Playback.Step.IDLE;
     state.stop();
