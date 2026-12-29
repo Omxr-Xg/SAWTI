@@ -324,6 +324,7 @@ public class Main extends Activity {
       if (!simple) {
         button(list, "جُملي  ·  زيد ولا بدّل", LIGHT, this::managePhrase);
         button(list, "الأصوات والاقتراحات", LIGHT, voices::menu);
+        button(list, "صوتي بلا ماك · BETA", LIGHT, () -> PhoneVoice.menu(this));
         button(list, "صوتي مع الماك · BETA", LIGHT, () -> MacSettings.menu(this));
       }
     }
@@ -760,6 +761,7 @@ public class Main extends Activity {
   }
 
   protected void onStop() {
+    PhoneVoice.unload();
     stop();
     super.onStop();
   }

@@ -1,12 +1,12 @@
-# صوتي · SAWTI 0.9 · En hommage à ma mère
+# صوتي · SAWTI 0.10 · En hommage à ma mère
 
 Une application Android pour communiquer en tunisien écrit en lettres arabes. J’ai créé SAWTI pour ma mère, qui vit avec la SLA. Sa voix a inspiré les enregistrements de cette édition.
 
-**[Télécharger l’APK Android](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/sawti-hommage/distribution/SAWTI-0.9.apk)** · [Configurer la parole libre sur Mac](tools/voice/LIVE.md) · [Balayage](BALAYAGE.md)
+**[Télécharger l’APK Android](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/voix-android/distribution/SAWTI-0.10.apk)** · [Configurer la parole libre sur Mac](tools/voice/LIVE.md) · [Balayage](BALAYAGE.md)
 
-Android 8 ou plus récent. Les 120 phrases du catalogue et les trois réponses rapides utilisent 123 enregistrements synthétiques embarqués. Aucun compte, transfert de pack ou serveur nécessaire pour ces phrases. Les enregistrements personnels ajoutés sur l’appareil restent prioritaires.
+Android ARM64, version 8 ou plus récente. Les 120 phrases du catalogue et les trois réponses rapides utilisent 123 enregistrements synthétiques embarqués. Aucun compte, transfert de pack ou serveur nécessaire pour ces phrases. Les enregistrements personnels ajoutés sur l’appareil restent prioritaires.
 
-Les autres textes sont prononcés par la synthèse Android ou par un Mac associé sur le même réseau. La voix personnalisée pour les textes inédits nécessite OmniVoice et une référence autorisée sur ce Mac. La permission réseau sert à la liaison facultative. Le micro sert au balayage sonore facultatif. Les enregistrements sources personnels, les données de conversation et les clés d’accès restent en dehors du dépôt.
+**[Activer la génération locale sur Android](VOIX-ANDROID.md)** · Nouveau mode bêta pour les messages inédits, téléchargement initial de 701 Mo. Le moteur est expérimental et réservé à un usage non commercial. La synthèse Android et la liaison facultative avec le Mac restent disponibles. La permission réseau sert aussi au téléchargement des modèles. Le micro sert au balayage sonore facultatif. Les enregistrements sources personnels, les données de conversation et les clés d’accès restent en dehors du dépôt.
 
 **Avant un usage quotidien**, vérifier les réponses rapides, les négations et les demandes de soins. À la création du pack, quatre phrases avaient été validées à l’écoute et 119 restaient à vérifier. Une synthèse peut omettre ou modifier un mot. Cette édition pilote ne remplace pas un dispositif d’appel d’urgence.
 

@@ -30,6 +30,7 @@ final class LocalSpeech {
   private java.util.List<String> parts;
   private int position;
   private boolean macFailed;
+  private Future<?> generation;
 
   LocalSpeech(Context context, Consumer<String> status) {
     this.context = context.getApplicationContext();
@@ -100,6 +101,10 @@ final class LocalSpeech {
     clip = uri != null ? uri : homage.lookup(message);
     macFailed = false;
     position = 0;
+    if (clip == null && !help && PhoneVoice.enabled(context)) {
+      parts = MacLink.split(message);
+      if (!parts.isEmpty()) clip = "phone";
+    }
     pair = clip == null && !help ? MacSettings.get(context) : null;
     if (pair != null) {
       parts = MacLink.split(message);
@@ -113,6 +118,29 @@ final class LocalSpeech {
     long token = state.token();
     switch (state.step()) {
       case RECORDING:
+        if ("phone".equals(clip)) {
+          status.accept("نحضّر في صوتي على التليفون… " + (position + 1) + "/" + parts.size());
+          deadline = () -> fail(token);
+          ui.postDelayed(deadline, 120000);
+          generation =
+              PhoneVoice.speak(
+                  context,
+                  parts.get(position),
+                  audio ->
+                      ui.post(
+                          () -> {
+                            if (token != state.token()) return;
+                            generation = null;
+                            if (audio == null) {
+                              fail(token);
+                              return;
+                            }
+                            cancelDeadline();
+                            timeout(token);
+                            prepare(token, null, audio);
+                          }));
+          break;
+        }
         if ("remote".equals(clip)) {
           status.accept("الماك يحضّر في الصوت…");
           deadline = () -> fail(token);
@@ -168,7 +196,7 @@ final class LocalSpeech {
         }
         status.accept(
             macFailed
-                ? "الماك ما جاوبش، نجرّب صوت التليفون"
+                ? "الصوت الشخصي موش متاح، نجرّب صوت التليفون"
                 : clip == null ? "نحضّر في الصوت…" : "التسجيل ما خدمش، نجرّب الصوت المحلّي");
         timeout(token);
         if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, Long.toString(token))
@@ -236,7 +264,11 @@ final class LocalSpeech {
               status.accept(
                   homage.pending(clip)
                       ? "صوت مولّد · يلزم مراجعة"
-                      : audio == null ? "تسجيل شخصي" : "نحكي بصوتي من الماك");
+                      : audio == null
+                          ? "تسجيل شخصي"
+                          : "phone".equals(clip)
+                              ? "نحكي بصوتي على التليفون"
+                              : "نحكي بصوتي من الماك");
             } catch (IllegalStateException e) {
               fail(token);
             }
@@ -276,7 +308,8 @@ final class LocalSpeech {
 
   private void fail(long token) {
     if (token != state.token()) return;
-    if ("remote".equals(clip) && state.step() == Playback.Step.RECORDING) {
+    if (("remote".equals(clip) || "phone".equals(clip))
+        && state.step() == Playback.Step.RECORDING) {
       macFailed = true;
       if (position > 0) text = String.join(" ", parts.subList(position, parts.size()));
     }
@@ -286,6 +319,10 @@ final class LocalSpeech {
   }
 
   private void release() {
+    if (generation != null) {
+      generation.cancel(true);
+      generation = null;
+    }
     if (remote != null) {
       MacLink old = remote;
       remote = null;
@@ -325,6 +362,7 @@ final class LocalSpeech {
   void close() {
     closed = true;
     stop();
+    PhoneVoice.unload();
     files.shutdown();
     tts.shutdown();
   }
