@@ -1,14 +1,47 @@
-# صوتي · SAWTI 0.10 · En hommage à ma mère
+# صوتي · SAWTI
 
-Une application Android pour communiquer en tunisien écrit en lettres arabes. J’ai créé SAWTI pour ma mère, qui vit avec la SLA. Sa voix a inspiré les enregistrements de cette édition.
+**Une voix pour communiquer en tunisien, en lettres arabes.**
 
-**[Télécharger l’APK Android](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/voix-android/distribution/SAWTI-0.10.apk)** · [Configurer la parole libre sur Mac](tools/voice/LIVE.md) · [Balayage](BALAYAGE.md)
+J’ai créé SAWTI pour ma mère, qui vit avec la sclérose latérale amyotrophique (SLA). Quand parler devient difficile, elle peut toucher une phrase pour la faire entendre immédiatement ou écrire ses propres mots. Cette application lui est dédiée.
 
-Android ARM64, version 8 ou plus récente. Les 120 phrases du catalogue et les trois réponses rapides utilisent 123 enregistrements synthétiques embarqués. Aucun compte, transfert de pack ou serveur nécessaire pour ces phrases. Les enregistrements personnels ajoutés sur l’appareil restent prioritaires.
+[**Télécharger SAWTI 0.11 pour Android**](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/main/distribution/SAWTI-0.11.apk) · [Empreintes SHA-256](distribution/SHA256SUMS) · [Licence du code](LICENSE)
 
-**[Activer la génération locale sur Android](VOIX-ANDROID.md)** · Nouveau mode bêta pour les messages inédits, téléchargement initial de 701 Mo. Le moteur est expérimental et réservé à un usage non commercial. La synthèse Android et la liaison facultative avec le Mac restent disponibles. La permission réseau sert aussi au téléchargement des modèles. Le micro sert au balayage sonore facultatif. Les enregistrements sources personnels, les données de conversation et les clés d’accès restent en dehors du dépôt.
+## Prise en main
 
-**Avant un usage quotidien**, vérifier les réponses rapides, les négations et les demandes de soins. À la création du pack, quatre phrases avaient été validées à l’écoute et 119 restaient à vérifier. Une synthèse peut omettre ou modifier un mot. Cette édition pilote ne remplace pas un dispositif d’appel d’urgence.
+1. Sur un téléphone **Android 8 ou plus récent, ARM64**, télécharger et ouvrir l’APK pilote. Si Android le demande, autoriser temporairement l’installation depuis le navigateur.
+2. Toucher une phrase pour l’entendre. Les 120 phrases du catalogue et trois réponses rapides fonctionnent hors ligne, sans compte.
+3. En mode complet, ouvrir **صوت أمّي · تسجيلات أصليّة** pour écouter six expressions enregistrées avec la voix originale.
+4. Pour un message inédit, écrire le texte puis appuyer sur la commande de parole. Vérifier la voix sélectionnée avant de s’en servir au quotidien.
+
+## Quelle voix entend-on ?
+
+| Contenu | Lecture |
+| --- | --- |
+| Enregistrement personnel associé sur le téléphone | Prioritaire pour la phrase correspondante |
+| 123 phrases et réponses intégrées | Synthèse préparée à l’avance, disponible hors ligne |
+| Six expressions originales | Extraits audio intégrés, sans génération |
+| Texte libre | Voix Android, [synthèse locale expérimentale](VOIX-ANDROID.md) ou [liaison facultative avec un Mac](tools/voice/LIVE.md) |
+
+Le moteur local bêta nécessite un téléchargement initial de 701 Mo. Il peut être lent, modifier des mots ou perdre l’accent tunisien. La ressemblance avec la voix originale varie. Les derniers segments générés restent temporairement en mémoire pour accélérer la répétition.
+
+**Avant un usage quotidien**, vérifier les négations, les demandes de soins et les réponses rapides avec la personne concernée. Lors de l’export, 119 des 123 phrases synthétiques restaient à confirmer à l’écoute. Prévoir un moyen indépendant d’appeler à l’aide en cas d’urgence.
+
+## Accessibilité et confidentialité
+
+Le mode simplifié donne accès aux phrases essentielles et aux favoris. Le [balayage automatique bêta](BALAYAGE.md) propose une sélection sonore facultative qui utilise le microphone.
+
+Les six expressions originales sont accessibles à toute personne qui télécharge l’APK ou le dépôt. Les conversations sources complètes restent privées. En mode Mac, le texte à prononcer est transmis au Mac associé. Pour contribuer, éviter de joindre des conversations, clés ou informations médicales aux tickets et aux demandes de fusion.
+
+## Projet
+
+- [Application Android native](app/) et [tests](app/src/test/)
+- [Maquette Figma Make](prototype/) issue de la branche sigma
+- [Outils vocaux](tools/voice/) et [outils mobiles](tools/mobile/)
+- [Versions pilotes](distribution/)
+
+## Licence
+
+Le code original de SAWTI est sous [licence MIT](LICENSE). Les enregistrements, les droits sur la voix et les composants tiers ont des conditions distinctes. Le moteur OmniVoice est réservé aux usages non commerciaux sous CC BY-NC 4.0. Voir les [conditions par composant](LICENCES.md).
 
 ## Essai en mode avion
 
