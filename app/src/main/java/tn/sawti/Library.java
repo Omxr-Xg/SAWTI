@@ -22,6 +22,109 @@ final class Library {
     return result;
   }
 
+  // Optional, independent of the older catalogue frequency setting.
+  private String last;
+  private long lastAt;
+  private final Map<String, String> ids = new LinkedHashMap<>();
+
+  boolean contextual() {
+    return Boolean.TRUE.equals(data.get("contextual"));
+  }
+
+  void contextual(boolean on) {
+    Map<String, Object> changes = new HashMap<>();
+    changes.put("contextual", on);
+    if (!on) {
+      for (String k : data.keySet()) if (k.startsWith("ctx:")) changes.put(k, null);
+      resetSession();
+    }
+    save(changes);
+  }
+
+  void resetSession() {
+    last = null;
+    lastAt = 0;
+  }
+
+  private static int period(int hour) {
+    return hour < 5 || hour >= 22 ? 0 : hour < 12 ? 1 : hour < 17 ? 2 : 3;
+  }
+
+  private int value(String k) {
+    return (Integer) data.getOrDefault(k, 0);
+  }
+
+  private void increment(String k, Map<String, Object> changes) {
+    changes.put(k, Math.min(100, value(k) + 1));
+  }
+
+  private String recent(long now) {
+    return now >= lastAt && now - lastAt < 300000000000L ? last : null;
+  }
+
+  void observe(String text, int hour, long now) {
+    if (!contextual()) return;
+    String id = ids.get(text);
+    if (id == null) {
+      resetSession();
+      return;
+    }
+    Map<String, Object> updates = new HashMap<>();
+    increment("ctx:t" + period(hour) + ":" + id, updates);
+    String prior = recent(now);
+    if (prior != null && !prior.equals(id)) increment("ctx:p:" + prior + ":" + id, updates);
+    last = id;
+    lastAt = now;
+    data.putAll(updates);
+    store.apply(updates);
+  }
+
+  List<String> predictions() {
+    return predictions(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), System.nanoTime());
+  }
+
+  List<String> predictions(int hour, long now) {
+    List<String> result = new ArrayList<>();
+    if (!contextual()) return result;
+    String prev = recent(now);
+    Map<String, Integer> scores = new HashMap<>();
+    for (Map.Entry<String, String> row : ids.entrySet()) {
+      String id = row.getValue();
+      if (id.equals(prev)) continue;
+      int t = value("ctx:t" + period(hour) + ":" + id);
+      int pair = prev == null ? 0 : value("ctx:p:" + prev + ":" + id);
+      if (t < 2 && pair < 2) continue;
+      scores.put(row.getKey(), (pair >= 2 ? 200 + pair : 0) + t);
+      result.add(row.getKey());
+    }
+    result.sort((a, b) -> Integer.compare(scores.get(b), scores.get(a)));
+    return result.subList(0, Math.min(2, result.size()));
+  }
+
+  private void forget(String phrase, Map<String, Object> changes) {
+    String id = ids.remove(phrase);
+    if (id == null) return;
+    if (id.equals(last)) resetSession();
+    for (String k : data.keySet())
+      if (k.startsWith("ctx:") && (k.endsWith(":" + id) || k.startsWith("ctx:p:" + id + ":")))
+        changes.put(k, null);
+  }
+
+  private void identify(String text) {
+    ids.computeIfAbsent(
+        text,
+        k ->
+            UUID.nameUUIDFromBytes(k.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
+  }
+
+  Set<String> personalPhrases() {
+    return new TreeSet<>(custom.keySet());
+  }
+
+  int topic(String text) {
+    return custom.getOrDefault(text, -1);
+  }
+
   boolean learning() {
     return Boolean.TRUE.equals(data.get("learning"));
   }
@@ -38,6 +141,8 @@ final class Library {
 
   // Only count explicit choices from the built-in catalogue. No free text, audio or timestamps.
   void chosen(String phrase) {
+    if (contextual())
+      observe(phrase, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), System.nanoTime());
     if (!learning()) return;
     for (String[] group : Words.groups)
       for (String word : group)
@@ -58,6 +163,8 @@ final class Library {
   Library(Store store) {
     this.store = store;
     data = new HashMap<>(store.load());
+    for (String[] group : Words.groups) for (String text : group) identify(text);
+    for (String key : data.keySet()) if (key.startsWith("custom:")) identify(key.substring(7));
     if (learning())
       for (String key : data.keySet())
         if (key.startsWith("count:")) counts.put(key.substring(6), (Integer) data.get(key));
@@ -151,6 +258,7 @@ final class Library {
     boolean renamed = original != null && !original.equals(s);
     String old = renamed ? clip(original) : null;
     if (renamed) {
+      forget(original, changes);
       custom.remove(original);
       changes.put("custom:" + original, null);
       changes.put("clip:" + original, null);
@@ -159,6 +267,7 @@ final class Library {
         changes.put("favorites", new HashSet<>(stars));
       }
     }
+    identify(s);
     custom.put(s, category);
     changes.put("custom:" + s, category);
     save(changes);
@@ -172,6 +281,7 @@ final class Library {
     custom.remove(s);
     stars.remove(s);
     Map<String, Object> changes = new HashMap<>();
+    forget(s, changes);
     changes.put("custom:" + s, null);
     changes.put("clip:" + s, null);
     changes.put("favorites", new HashSet<>(stars));

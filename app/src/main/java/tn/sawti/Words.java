@@ -204,6 +204,19 @@ class Words {
       if (q.isEmpty()) return 0;
       if (q.startsWith("نحب") && (k.startsWith("ما ") || k.startsWith("موش "))) return -1;
       if (k.startsWith(q)) return 0;
+      // Derja shorthand, e.g. نح نش ما. Keep all typed prefixes in order.
+      if (query.length >= 2
+          && query[0].length() >= 2
+          && e.tokens[0].startsWith(query[0])
+          && !e.tokens[0].equals("ما")
+          && !e.tokens[0].equals("موش")) {
+        int j = 1;
+        for (int i = 1; i < e.tokens.length && j < query.length; i++) {
+          if (e.tokens[i].equals("ما") || e.tokens[i].equals("موش")) break;
+          if (e.tokens[i].startsWith(query[j])) j++;
+        }
+        if (j == query.length) return 1;
+      }
       if (e.compact.startsWith(joined)) return 1;
       if (k.contains(q)) return 2;
       if (query.length > e.tokens.length) return -1;

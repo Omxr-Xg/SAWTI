@@ -18,6 +18,13 @@ public class Main extends Activity {
   static final String HELP = "عاونّي بالله";
   LinearLayout list, root;
   ScanPanel scan;
+  PreferencesPanel settings;
+  boolean big, contrast, spacious;
+
+  int size(int sp) {
+    return big ? sp + 5 : sp;
+  }
+
   VoiceReview voices;
   ScrollView scroll;
   EditText draft;
@@ -53,6 +60,7 @@ public class Main extends Activity {
   void paint(View v, int color) {
     GradientDrawable bg = new GradientDrawable();
     bg.setColor(color);
+    if (contrast) bg.setStroke(dp(2), 0xff000000);
     bg.setCornerRadius(dp(16));
     v.setBackground(bg);
   }
@@ -68,13 +76,14 @@ public class Main extends Activity {
             android.content.res.ColorStateList.valueOf(0x23005c57),
             null,
             new android.graphics.drawable.ColorDrawable(WHITE)));
-    b.setTextSize(19);
-    b.setTextColor(color == TEAL ? WHITE : INK);
+    b.setTextSize(size(19));
+    b.setTextColor(color == TEAL ? WHITE : contrast ? 0xff000000 : INK);
     b.setPadding(dp(5), dp(7), dp(5), dp(7));
     b.setMinimumHeight(dp(54));
     b.setMinHeight(dp(54));
     paint(b, color);
     b.setOnClickListener(v -> action.run());
+    if (spacious && row.getOrientation() == LinearLayout.VERTICAL) b.setMinHeight(dp(80));
     add(row, b);
     return b;
   }
@@ -159,14 +168,14 @@ public class Main extends Activity {
     GradientDrawable bg = new GradientDrawable();
     bg.setColor(fill);
     bg.setCornerRadius(dp(14));
-    bg.setStroke(dp(thickness), stroke);
+    bg.setStroke(dp(contrast ? 3 : thickness), contrast ? 0xff000000 : stroke);
     v.setBackground(bg);
   }
 
   void heading(String label) {
     TextView h = new TextView(this);
     h.setText(label);
-    h.setTextSize(24);
+    h.setTextSize(size(24));
     h.setTextColor(INK);
     h.setTypeface(font);
     h.setGravity(Gravity.START);
@@ -182,7 +191,7 @@ public class Main extends Activity {
           preview(s);
           return true;
         });
-    b.setTextSize(21);
+    b.setTextSize(size(21));
     b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
     b.setPadding(dp(11), dp(5), dp(11), dp(5));
     leading(b, R.drawable.sigma_bubble, 25, 25, TEAL);
@@ -201,8 +210,8 @@ public class Main extends Activity {
     mode.setSelected(simple);
     for (int i = 0; i < fast.getChildCount(); i++) {
       Button b = (Button) fast.getChildAt(i);
-      b.setMinHeight(dp(simple ? 100 : 72));
-      b.setTextSize(simple ? 26 : 22);
+      b.setMinHeight(dp(simple || spacious ? 100 : 72));
+      b.setTextSize(size(simple ? 26 : 22));
     }
   }
 
@@ -288,6 +297,12 @@ public class Main extends Activity {
         heading("جمل سريعة");
         phrase("بدّللي قعدتي");
         phrase("نحب نحكي معاك");
+        java.util.List<String> next = library.predictions();
+        next.removeIf(s -> s.equals("بدّللي قعدتي") || s.equals("نحب نحكي معاك"));
+        if (!next.isEmpty()) {
+          heading("يمكن تحبّ تقول");
+          for (String s : next) phrase(s);
+        }
         heading("المواضيع");
         for (int i = 0; i < ART.length; i += 2) {
           LinearLayout row = box(true);
@@ -303,8 +318,8 @@ public class Main extends Activity {
                       closeKeyboard();
                       show(topic);
                     });
-            b.setMinHeight(dp(68));
-            b.setTextSize(20);
+            b.setMinHeight(dp(spacious ? 88 : 68));
+            b.setTextSize(size(20));
             b.setPadding(dp(8), dp(4), dp(8), dp(4));
             leading(b, ART[k], 57, 46, 0);
           }
@@ -412,6 +427,12 @@ public class Main extends Activity {
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    SharedPreferences prefs = getSharedPreferences("access", 0);
+    big = prefs.getBoolean("big", false);
+    contrast = prefs.getBoolean("contrast", false);
+    spacious = prefs.getBoolean("space", false);
+    settings = new PreferencesPanel(this);
+
     font = getResources().getFont(R.font.tajawal_bold);
     library = new Library(new AndroidStore(this));
     voices = new VoiceReview(this);
@@ -458,7 +479,7 @@ public class Main extends Activity {
     LinearLayout editor = box(true);
     card.addView(editor);
     draft.setTypeface(font);
-    draft.setTextSize(24);
+    draft.setTextSize(size(24));
     draft.setPadding(dp(5), dp(4), dp(5), dp(4));
     add(editor, draft);
     fav = button(editor, "", WHITE, this::toggle);
@@ -509,7 +530,12 @@ public class Main extends Activity {
     status.setGravity(Gravity.CENTER);
     status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     status.setText("نحضّر في الصوت…");
-    add(card, status);
+    LinearLayout info = box(true);
+    card.addView(info);
+    add(info, status);
+    Button settingsButton = button(info, "⚙", LIGHT, () -> settings.show(false));
+    settingsButton.setContentDescription("الإعدادات");
+    fixed(settingsButton, 54);
     list = box(false);
     body.addView(list);
     draft.setOnClickListener(
@@ -682,6 +708,12 @@ public class Main extends Activity {
 
   protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
+    if (code == PreferencesPanel.PICK) {
+      if (result == RESULT_OK && data != null && data.getData() != null)
+        settings.edit(data.getData());
+      else settings.show(true);
+      return;
+    }
     if (code == VoiceReview.PICK) {
       if (result == RESULT_OK
           && data != null
@@ -773,12 +805,15 @@ public class Main extends Activity {
   }
 
   protected void onStop() {
+    library.resetSession();
+    settings.stop();
     PhoneVoice.unload();
     stop();
     super.onStop();
   }
 
   protected void onDestroy() {
+    settings.close();
     if (scan != null) scan.close();
     if (speech != null) speech.close();
     super.onDestroy();

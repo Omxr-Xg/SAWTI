@@ -70,9 +70,17 @@ final class DerjaEngine implements AutoCloseable {
   private final OrtEnvironment env = OrtEnvironment.getEnvironment();
   private final OrtSession net, decoder;
   private final Bpe bpe;
-  private final int[][] ref = new int[8][40];
+  private final int[][] ref;
+  private final String transcript;
 
   DerjaEngine(File dir, InputStream vocab, InputStream voice) throws Exception {
+    this(dir, vocab, voice, 40, "نحب نحكي معاك");
+  }
+
+  DerjaEngine(File dir, InputStream vocab, InputStream voice, int frames, String label)
+      throws Exception {
+    transcript = label;
+    ref = new int[8][frames];
     try (DataInputStream in = new DataInputStream(new BufferedInputStream(voice))) {
       bpe = new Bpe(vocab);
       for (int[] row : ref) for (int i = 0; i < row.length; i++) row[i] = in.readUnsignedShort();
@@ -137,7 +145,7 @@ final class DerjaEngine implements AutoCloseable {
     List<Integer> prompt =
         new ArrayList<>(
             Arrays.asList(151669, 151670, 64, 3065, 151671, 151672, 4064, 151673, 151674));
-    prompt.addAll(bpe.encode("نحب نحكي معاك. " + text));
+    prompt.addAll(bpe.encode(transcript + ". " + text));
     prompt.add(151675);
     int t = frames(text), p = prompt.size(), start = p + ref[0].length, n = start + t;
     long[][][] cond = new long[1][8][n], un = new long[1][8][t];
