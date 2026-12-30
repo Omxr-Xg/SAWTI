@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" alt="صوتي" width="104" height="104"></p>
+
 # صوتي · SAWTI
 
 ### لكل إنسان الحقّ في أن يُسمَع
@@ -14,7 +16,19 @@ Née de l'histoire d'un fils qui voulait aider sa mère atteinte de SLA, SAWTI a
 
 ---
 
-[**Télécharger SAWTI 0.11 pour Android**](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/main/distribution/SAWTI-0.11.apk) · [Empreintes SHA-256](distribution/SHA256SUMS) · [Licence du code](LICENSE)
+<div dir="rtl">
+
+**صوتي تطبيق أندرويد يعاون اللّي يصعب عليهم الكلام باش يعبّروا بالتونسي.** إضغط على جملة باش تسمعها في الحين، ولا اكتب اللّي تحبّ تقولُه. تنجّم تكبّر الخطّ والأزرار وتجرّب صوتك من تسجيل عندك.
+
+[حمّل النسخة التجريبيّة للأندرويد](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/main/distribution/SAWTI-1.0.0-rc1.apk)
+
+من ⚙ الإعدادات، اختار **تسهيل الاستعمال** باش تبدّل شكل الصفحة، ولا **التدريب** باش تزيد صوت. اختار تسجيل واضح، اكتب نفس الكلام، اسمع التجربة وبعد قرّر إذا تحبّ تستعمل الصوت. التوليد ينجم يغلط في النطق.
+
+من **تسهيل الاستعمال**، إختار **اقتراحات حسب عاداتي** كان تحبّ التطبيق يتعلّم شنوة تقول عادة في كلّ وقت من النهار وشنوة تقول بعد جملة معيّنة. تنجّم توقّفها وتمسح العدّادات وقت ما تحبّ. في **ركن العايلة** تنجّموا تحضّروا جمل مع بعضكم وتحطّوها في المفضّلة.
+
+</div>
+
+[**Télécharger SAWTI 1.0 RC1 pour Android**](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/main/distribution/SAWTI-1.0.0-rc1.apk) · [Empreintes SHA-256](distribution/SHA256SUMS) · [Licence du code](LICENSE)
 
 ## Prise en main
 
@@ -22,6 +36,29 @@ Née de l'histoire d'un fils qui voulait aider sa mère atteinte de SLA, SAWTI a
 2. Toucher une phrase pour l’entendre. Les 120 phrases du catalogue et trois réponses rapides fonctionnent hors ligne, sans compte.
 3. En mode complet, ouvrir **صوت أمّي · تسجيلات أصليّة** pour écouter six expressions enregistrées avec la voix originale.
 4. Pour un message inédit, écrire le texte puis appuyer sur la commande de parole. Vérifier la voix sélectionnée avant de s’en servir au quotidien.
+
+## Nouveautés de la version candidate 1.0
+
+- **⚙ → تسهيل الاستعمال** permet de grossir le texte, agrandir les touches de phrases, renforcer les contours et simplifier l’accueil. Enregistrer avec **سجّل التغييرات**.
+- **⚙ → التدريب** permet de [créer plusieurs profils vocaux sur le téléphone](VOIX-ANDROID.md), de passer de l’un à l’autre et de les supprimer. Chaque profil utilise un extrait de 1 à 8 secondes et sa transcription. Il guide le moteur sans réentraîner ses paramètres.
+
+Cette version pilote utilise une signature de test. La [validation sur appareil physique](docs/RECETTE.md) et la signature de production restent nécessaires.
+
+## Réduire la saisie
+
+Écrire le début de plusieurs mots suffit pour retrouver une phrase du catalogue, par exemple **نح نش ما** pour **نحب نشرب شوية ماء**. Les résultats se lisent en entier avant la sélection. Un appui court les prononce. Un appui long place la phrase dans le champ en silence.
+
+### Suggestions selon les habitudes
+
+Dans **⚙ → تسهيل الاستعمال → اقتراحات حسب عاداتي**, choisir **فعّل**. Cette option est désactivée à l’installation. Sur l’accueil complet, **يمكن تحبّ تقول** affiche jusqu’à deux propositions. Les raccourcis existants restent en place.
+
+SAWTI compte les sélections explicites des phrases du catalogue et des phrases personnelles enregistrées. Le classement combine quatre plages horaires locales (5 h, 12 h, 17 h et 22 h marquent les changements) et les suites de deux phrases sélectionnées à moins de cinq minutes d’intervalle. Une suite observée au moins deux fois passe avant une habitude horaire observée au moins deux fois. Par exemple, après plusieurs demandes de café suivies de « زيدني سكّر بالله », la seconde phrase peut être proposée dès le choix de la première, si elle figure dans la bibliothèque personnelle.
+
+Le téléphone conserve des compteurs associés aux phrases, potentiellement sensibles. Il ne conserve aucun journal daté pour cette fonctionnalité. Les brouillons, le microphone et la localisation ne servent pas à ces prédictions. **وقّف وامسح** désactive la fonction et efface ses compteurs. Le classement par fréquence du catalogue dans le menu des voix reste indépendant.
+
+### Préparer des phrases avec un proche
+
+Sur le même téléphone, ouvrir **⚙ → تسهيل الاستعمال → ركن العايلة → زيد جمل**. Écrire une phrase par ligne, jusqu’à 30 par lot, choisir le thème et éventuellement les favoris. Relire ensemble avant de confirmer. Les doublons sont ignorés. Toucher une phrase personnelle dans cet espace permet de la modifier, la déplacer ou la supprimer. Changer le texte détache l’ancien audio et efface les habitudes associées. Cet espace ne donne aucun accès à distance.
 
 ## Quelle voix entend-on ?
 
