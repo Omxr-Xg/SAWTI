@@ -1,8 +1,18 @@
 # صوتي · SAWTI
 
-**Une voix pour communiquer en tunisien, en lettres arabes.**
+### لكل إنسان الحقّ في أن يُسمَع
 
-J’ai créé SAWTI pour ma mère, qui vit avec la sclérose latérale amyotrophique (SLA). Quand parler devient difficile, elle peut toucher une phrase pour la faire entendre immédiatement ou écrire ses propres mots. Cette application lui est dédiée.
+*Chaque personne a le droit d'être entendue.*
+
+SAWTI est une application gratuite et solidaire qui permet aux personnes ayant des difficultés à parler de retrouver une voix, dans leur langue et leur dialecte.
+
+Née de l'histoire d'un fils qui voulait aider sa mère atteinte de SLA, SAWTI a pour ambition de permettre à chacun de continuer à communiquer avec ses proches, quelles que soient ses ressources.
+
+**Gratuit. Sans publicité. Sans abonnement. Accessible hors ligne.**
+
+*Créé pour ma mère. Partagé avec le monde.*
+
+---
 
 [**Télécharger SAWTI 0.11 pour Android**](https://github.com/Omxr-Xg/SAWTI/raw/refs/heads/main/distribution/SAWTI-0.11.apk) · [Empreintes SHA-256](distribution/SHA256SUMS) · [Licence du code](LICENSE)
 
