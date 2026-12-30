@@ -262,13 +262,15 @@ final class LocalSpeech {
               p.start();
               cancelDeadline();
               status.accept(
-                  homage.pending(clip)
-                      ? "صوت مولّد · يلزم مراجعة"
-                      : audio == null
-                          ? "تسجيل شخصي"
-                          : "phone".equals(clip)
-                              ? "نحكي بصوتي على التليفون"
-                              : "نحكي بصوتي من الماك");
+                  Hommage.original(clip)
+                      ? "تسجيل أصلي"
+                      : homage.pending(clip)
+                          ? "صوت مولّد · يلزم مراجعة"
+                          : audio == null
+                              ? "تسجيل شخصي"
+                              : "phone".equals(clip)
+                                  ? "نحكي بصوتي على التليفون"
+                                  : "نحكي بصوتي من الماك");
             } catch (IllegalStateException e) {
               fail(token);
             }

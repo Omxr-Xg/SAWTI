@@ -273,6 +273,9 @@ public class Main extends Activity {
       }
       for (String s : library.suggest(message())) phrase(s);
       if (list.getChildCount() == 0) button(list, "ما فماش اقتراحات · رجوع", LIGHT, () -> show(-1));
+    } else if (id == -4) {
+      heading("صوت أمّي · تسجيلات أصليّة");
+      for (String s : Hommage.ORIGINALS) phrase(s);
     } else if (id == -3) {
       heading("المفضّلة");
       for (String s : library.favorites()) phrase(s);
@@ -310,6 +313,15 @@ public class Main extends Activity {
         for (String s : new String[] {"يوجعني", "بدّللي قعدتي", "نحب نرتاح", "نحب نحكي معاك"})
           phrase(s);
       }
+      if (!simple)
+        button(
+            list,
+            "صوت أمّي · تسجيلات أصليّة",
+            LIGHT,
+            () -> {
+              closeKeyboard();
+              show(-4);
+            });
       Button saved =
           button(
               list,

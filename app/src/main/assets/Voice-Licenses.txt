@@ -1,4 +1,4 @@
-SAWTI 0.10 • Local voice beta, non-commercial use only.
+SAWTI 0.11 • Local voice beta, non-commercial use only.
 
 OmniVoice by Zhu et al. (k2-fsa), CC BY-NC 4.0.
 https://huggingface.co/k2-fsa/OmniVoice

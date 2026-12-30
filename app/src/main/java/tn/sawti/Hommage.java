@@ -7,6 +7,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 final class Hommage {
+  static final List<String> ORIGINALS =
+      Collections.unmodifiableList(
+          Arrays.asList(
+              "إن شاء الله",
+              "وربّي معاكم إن شاء الله يا ربّ",
+              "Merci, c’est très gentil",
+              "شكراً لكِ",
+              "À la prochaine إن شاء الله",
+              "وربّي يفرحك بوليدك ويعطيك الصحّة وشكراً"));
+
+  static boolean original(String id) {
+    return id != null && id.matches("sawti:12[4-9]");
+  }
+
   final Map<String, String> clips = new LinkedHashMap<>();
   final Set<String> approved = new HashSet<>();
   private final SharedPreferences decisions;
@@ -21,6 +35,7 @@ final class Hommage {
         ++i;
         if (!line.isEmpty()) clips.put(line, "sawti:" + i);
       }
+      for (int j = 0; j < ORIGINALS.size(); j++) clips.put(ORIGINALS.get(j), "sawti:" + (124 + j));
       while ((line = checked.readLine()) != null) approved.add("sawti:" + line);
     } catch (IOException missing) {
       clips.clear();
@@ -68,7 +83,10 @@ final class Hommage {
     AlertDialog dialog =
         new AlertDialog.Builder(a)
             .setTitle(name)
-            .setMessage("هذا صوت مولّد. تثبّت من الكلمات والمعنى. تنجّم توقف التسجيل كان فيه غلطة.")
+            .setMessage(
+                original(id)
+                    ? "تسجيل أصلي من صوت أمّي. تنجّم تعطّلو وقت تحبّ."
+                    : "هذا صوت مولّد. تثبّت من الكلمات والمعنى. تنجّم توقف التسجيل كان فيه غلطة.")
             .setPositiveButton("صحيح", (d, w) -> decisions.edit().putInt(id, 1).apply())
             .setNegativeButton("عطّل التسجيل", (d, w) -> decisions.edit().putInt(id, -1).apply())
             .setNeutralButton("عاود اسمع", null)

@@ -30,8 +30,13 @@ final class PhoneVoice {
   static final AtomicBoolean loading = new AtomicBoolean();
   static final ExecutorService engineThread = Executors.newSingleThreadExecutor();
   static DerjaEngine engine;
-  static String previous;
-  static byte[] cached;
+  // Accessed only on engineThread. Keep recent audio until the activity is backgrounded.
+  static final Map<String, byte[]> recent =
+      new LinkedHashMap<String, byte[]>(8, .75f, true) {
+        protected boolean removeEldestEntry(Map.Entry<String, byte[]> entry) {
+          return size() > 8;
+        }
+      };
 
   static File dir(Context c) {
     return new File(c.getNoBackupFilesDir(), "omni1");
@@ -55,13 +60,14 @@ final class PhoneVoice {
     return engineThread.submit(
         () -> {
           try {
-            if (!text.equals(previous)) {
+            byte[] cached = recent.get(text);
+            if (cached == null) {
               if (engine == null)
                 engine =
                     new DerjaEngine(
                         dir(c), c.getAssets().open("bpe.bin"), c.getAssets().open("voice.bin"));
               cached = engine.speak(text, 16);
-              previous = text;
+              recent.put(text, cached);
             }
             callback.accept(cached);
           } catch (CancellationException ignored) {
@@ -74,8 +80,7 @@ final class PhoneVoice {
   static void unload() {
     engineThread.execute(
         () -> {
-          cached = null;
-          previous = null;
+          recent.clear();
           if (engine != null) {
             try {
               engine.close();
@@ -100,8 +105,8 @@ final class PhoneVoice {
                 installed
                     ? "نولّد صوت للجمل الجديدة على التليفون. ينجم يبطّأ ولا يغلط في النطق."
                     : "تنزيل مرّة واحدة (701 MB) من Hugging Face. خلّي التطبيق محلول على الويفي."
-                          + " بعد التنزيل الكلام يبقى على التليفون. النطق ينجم يغلط.\n"
-                          + "OmniVoice · CC BY-NC")
+                        + " بعد التنزيل الكلام يبقى على التليفون. النطق ينجم يغلط.\n"
+                        + "OmniVoice · CC BY-NC")
             .setNegativeButton("ارجع", null)
             .setPositiveButton(
                 installed ? "فعّل" : "نزّل الصوت",

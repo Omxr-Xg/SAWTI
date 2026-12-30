@@ -46,6 +46,17 @@ public class DirectSpeechTest {
   }
 
   @Test
+  public void originalPhrasesSpeakOnce() {
+    for (int i = 0; i < Hommage.ORIGINALS.size(); i++) {
+      main.show(-4);
+      Button button = (Button) main.list.getChildAt(i + 1);
+      assertEquals(Hommage.ORIGINALS.get(i), button.getText().toString());
+      assertTrue(Hommage.original(main.speech.homage.lookup(button.getText().toString())));
+      tap(button);
+    }
+  }
+
+  @Test
   public void phrasesAndFavoritesSpeakOncePerTap() {
     tap((Button) main.list.getChildAt(1));
     tap((Button) main.list.getChildAt(1));

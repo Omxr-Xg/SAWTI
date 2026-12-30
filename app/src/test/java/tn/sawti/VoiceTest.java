@@ -24,6 +24,8 @@ public class VoiceTest {
     for (String[] g : Words.groups) Collections.addAll(expected, g);
     Collections.addAll(expected, "إي", "لا", Main.HELP);
     assertEquals(123, expected.size());
+    expected.addAll(Hommage.ORIGINALS);
+    assertEquals(129, expected.size());
     assertEquals(expected, h.clips.keySet());
     assertEquals(4, h.approved.size());
     assertTrue(h.pending(h.lookup(Main.HELP)));
