@@ -1,0 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-tajawal: 'Tajawal', system-ui, sans-serif;
+  --color-ink: #062832;
+  --color-paper: #f8f7f2;
+  --color-teal-ink: #005c57;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: #eeeee8;
+    color: #062832;
+    font-family: var(--font-tajawal);
+    font-weight: 700;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 3px solid #9b5900;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
